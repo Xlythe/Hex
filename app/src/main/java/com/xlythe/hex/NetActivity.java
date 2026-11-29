@@ -375,8 +375,7 @@ public abstract class NetActivity extends BaseGameActivity {
 
     private void pickWaitingColor() {
         if (waitingState == null || waitingState.options == null) return;
-        int seat = parseTeam(waitingState.localPlace);
-        String reserved = waitingState.options.seatColor(3 - seat);
+        String reserved = waitingState.opponentColor();
         List<String> colors = IgGameCenterModels.GameOptions.COLORS;
         String[] names = getResources().getStringArray(R.array.room_color_names);
         List<String> available = new ArrayList<>();

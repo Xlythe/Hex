@@ -154,6 +154,16 @@ public final class IgGameCenterModels {
         public final GameOptions options;
         public final String board;
 
+        public String opponentColor() {
+            String other = "1".equals(localPlace) ? "2" : "1";
+            for (Member member : players) {
+                if (other.equals(member.place) && options != null) {
+                    return options.seatColor("1".equals(other) ? 1 : 2);
+                }
+            }
+            return null;
+        }
+
         public HandlerResponse(
                 String command,
                 String status,

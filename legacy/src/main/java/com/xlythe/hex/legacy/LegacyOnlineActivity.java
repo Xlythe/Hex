@@ -185,7 +185,7 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
 
     private void pickColor() {
         if (position.options == null) return;
-        String reserved = position.options.seatColor("1".equals(position.localPlace) ? 2 : 1);
+        String reserved = position.opponentColor();
         List<String> colors = new ArrayList<>(GameOptions.COLORS);
         colors.remove(reserved);
         new AlertDialog.Builder(this).setTitle(text(R.string.room_color)).setItems(colors.toArray(new String[0]),

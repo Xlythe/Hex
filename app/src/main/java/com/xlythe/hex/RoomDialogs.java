@@ -77,6 +77,7 @@ final class RoomDialogs extends Dialog {
         d.body.getChildAt(0).setLabelFor(R.id.room_invite_code);
         code.setId(R.id.room_invite_code);
         code.setTypeface(Typeface.MONOSPACE);
+        d.footer.setPadding(0, d.dp(16), 0, 0);
         d.actions(R.string.join_code, () -> {
             String value = code.getText().toString();
             if (BoardRef.fromJoinCode(value) == null) {

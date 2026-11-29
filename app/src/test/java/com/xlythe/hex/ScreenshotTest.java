@@ -311,9 +311,11 @@ public class ScreenshotTest {
         board.setOnCellClickListener((row, column) -> hits[0]++);
         tapBoard(board, board.getWidth() / 2, board.getHeight() / 2);
         assertEquals(1, hits[0]);
-        for (int x = corner.getLeft(); x < corner.getRight(); x += 4) {
-            for (int y = corner.getTop(); y < corner.getBottom(); y += 4) {
-                tapBoard(board, x, y);
+        for (View controls : new View[] {corner, layout.findViewById(R.id.game_actions)}) {
+            for (int x = controls.getLeft(); x < controls.getRight(); x += 4) {
+                for (int y = controls.getTop(); y < controls.getBottom(); y += 4) {
+                    tapBoard(board, x, y);
+                }
             }
         }
         assertEquals(1, hits[0]);

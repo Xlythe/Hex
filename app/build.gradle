@@ -13,8 +13,8 @@ android {
         applicationId = 'com.sam.hex'
         minSdk = 24
         targetSdk = 37
-        versionCode = 34
-        versionName = '5.2.0'
+        versionCode = 36
+        versionName = '5.3.0'
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'String', 'HEX_API_BASE_URL', '"' + (project.findProperty('hexApiBaseUrl') ?: 'https://hex-api.xlythe.com') + '"'
     }

@@ -12,8 +12,8 @@ android {
         testInstrumentationRunner 'com.xlythe.hex.legacy.LegacyDeviceTests'
         targetSdk 37
         // The modern APK has the higher version code when both are compatible.
-        versionCode 33
-        versionName '5.2.0'
+        versionCode 35
+        versionName '5.3.0'
         buildConfigField 'String', 'HEX_API_BASE_URL', '"' + (project.findProperty('hexApiBaseUrl') ?: 'https://hex-api.xlythe.com') + '"'
     }
     buildFeatures { buildConfig = true }

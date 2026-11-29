@@ -225,6 +225,50 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void privateRoomCreated() {
+        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.waiting(roomContext(), true,
+                "gc1:2748", () -> {}, () -> {}, () -> {}, () -> {}).create();
+        dialog.create();
+        ((TextView) dialog.findViewById(R.id.room_summary)).setText("11 × 11 · 900s + 5s\nAlex · Waiting · Red");
+        snapshotDialog(dialog);
+    }
+
+    @Test
+    public void editingRoomRules() {
+        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.rules(roomContext(),
+                13, 1800, 10, true, (size, time, increment, rated) -> {}).create();
+        dialog.create();
+        snapshotDialog(dialog);
+    }
+
+    @Test
+    public void enteringInviteCode() {
+        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.join(roomContext(), code -> {}).create();
+        dialog.create();
+        ((android.widget.EditText) dialog.findViewById(R.id.room_invite_code)).setText("gc1:2748");
+        snapshotDialog(dialog);
+    }
+
+    private android.content.Context roomContext() {
+        return new androidx.appcompat.view.ContextThemeWrapper(paparazzi.getContext(), R.style.LightTheme);
+    }
+
+    private void snapshotDialog(androidx.appcompat.app.AlertDialog dialog) {
+        FrameLayout host = new FrameLayout(paparazzi.getContext());
+        host.setBackgroundColor(0xff303030);
+        ViewGroup content = dialog.findViewById(android.R.id.content);
+        View panel = content.getChildAt(0);
+        content.removeView(panel);
+        android.util.TypedValue surface = new android.util.TypedValue();
+        dialog.getContext().getTheme().resolveAttribute(android.R.attr.colorBackground, surface, true);
+        panel.setBackgroundColor(surface.data);
+        int width = Math.round(400 * host.getResources().getDisplayMetrics().density);
+        width = Math.min(width, host.getResources().getDisplayMetrics().widthPixels);
+        host.addView(panel, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
+        snapshot(host);
+    }
+
+    @Test
     public void gameBoard() {
         snapshot(gameBoard(false));
     }

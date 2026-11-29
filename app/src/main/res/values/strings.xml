@@ -131,6 +131,7 @@
     <string name="lobby_sign_out">Sign out</string>
     <string name="lobby_game">Game %1$s</string>
     <string name="join_code">Join by code</string>
+    <string name="room_waiting_title">Waiting room</string>
     <string name="room_code">Room code</string>
     <string name="room_ready">Ready up</string>
     <string name="room_unready">Unready</string>

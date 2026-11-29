@@ -426,7 +426,7 @@ public class GameFragment extends HexFragment {
         // Create a new game object
         GameOptions gameOptions = new GameOptions.Builder()
                 .setGridSize(Settings.getGridSize(getMainActivity()))
-                .setSwapEnabled(Settings.getSwap(getMainActivity()))
+                .setSwapEnabled(true)
                 .setTimer(new Timer(Settings.getTimeAmount(getMainActivity()), 0, Settings.getTimerType(getMainActivity())))
                 .build();
 

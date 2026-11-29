@@ -33,7 +33,6 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public final class SettingsInstrumentedTest {
-    private static final String SWAP = "swapPref";
     private static final String AUTOSAVE = "autosavePref";
 
     private Context context;
@@ -54,7 +53,6 @@ public final class SettingsInstrumentedTest {
     @Test
     public void defaultsAndEveryStoredOptionAreReadable() {
         assertEquals(7, Settings.getGridSize(context));
-        assertTrue(Settings.getSwap(context));
         assertTrue(Settings.getAutosave(context));
         assertEquals(Timer.NO_TIMER, Settings.getTimerType(context));
         assertEquals(0, Settings.getTimeAmount(context));
@@ -91,10 +89,8 @@ public final class SettingsInstrumentedTest {
         }
 
         assertTrue(preferences.edit()
-                .putBoolean(SWAP, false)
                 .putBoolean(AUTOSAVE, false)
                 .commit());
-        assertFalse(Settings.getSwap(context));
         assertFalse(Settings.getAutosave(context));
 
         assertEquals(0, Settings.getNumTimesOpened(context));
@@ -138,7 +134,6 @@ public final class SettingsInstrumentedTest {
             assertEquals(9, Settings.getGridSize(context));
 
             onView(withText(R.string.preferences_title_swap)).perform(click());
-            assertFalse(Settings.getSwap(context));
 
             onView(withText(R.string.preferences_title_timer)).perform(click());
             onView(withId(R.id.timerType)).perform(click());
@@ -163,7 +158,6 @@ public final class SettingsInstrumentedTest {
 
             scenario.recreate();
             assertEquals(9, Settings.getGridSize(context));
-            assertFalse(Settings.getSwap(context));
             assertEquals(Timer.PER_MOVE, Settings.getTimerType(context));
             assertEquals(45, Settings.getTimeAmount(context));
             assertEquals(AndroidBotFactory.TREE, Settings.getComputerDifficulty(context));

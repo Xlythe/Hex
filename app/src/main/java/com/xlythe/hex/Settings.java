@@ -22,7 +22,6 @@ public class Settings {
     private static final String NUM_TIMES_OPENED = "num_times_app_opened_review";
     public static final String GAME_SIZE = "gameSizePref";
     public static final String CUSTOM_GAME_SIZE = "customGameSizePref";
-    private static final String SWAP = "swapPref";
     private static final String AUTOSAVE = "autosavePref";
     public static final String TIMER_TYPE = "timerTypePref";
     public static final String TIMER = "timerPref";
@@ -55,10 +54,6 @@ public class Settings {
                     CUSTOM_GAME_SIZE, Integer.toString(defaultSize)), defaultSize);
         }
         return clamp(gridSize, MIN_BOARD_SIZE, MAX_BOARD_SIZE);
-    }
-
-    public static boolean getSwap(@NonNull Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(SWAP, context.getResources().getBoolean(R.bool.DEFAULT_SWAP_ENABLED));
     }
 
     public static boolean getAutosave(@NonNull Context context) {

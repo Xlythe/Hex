@@ -4,13 +4,7 @@ import android.Manifest;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.ScrollView;
-import android.text.InputType;
 import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -256,19 +250,14 @@ public abstract class NetActivity extends BaseGameActivity {
     }
 
     private void joinByCode(UserSession user) {
-        EditText code = new EditText(this);
-        code.setSingleLine();
-        code.setHint(R.string.room_code);
-        new AlertDialog.Builder(this).setTitle(R.string.join_code).setView(code)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.join_code, (dialog, which) -> {
-                    BoardRef board = BoardRef.fromJoinCode(code.getText().toString());
-                    if (board == null) {
-                        toast(getString(R.string.room_invalid));
-                        return;
-                    }
-                    enterRoom(user, board);
-                }).show();
+        RoomDialogs.join(this, input -> {
+            BoardRef board = BoardRef.fromJoinCode(input);
+            if (board == null) {
+                toast(getString(R.string.room_invalid));
+                return;
+            }
+            enterRoom(user, board);
+        }).show();
     }
 
     private void joinLobbyBoard(UserSession user, LobbyBoard lobbyBoard) {
@@ -302,49 +291,17 @@ public abstract class NetActivity extends BaseGameActivity {
             waitingUser = user;
             waitingEventId = 0;
             gameChatStore.clear();
-            showWaiting(board);
+            showWaiting(board, seated.options != null && seated.options.hidden);
             applyWaitingResponse(board, user, initial);
             if (seated != initial) applyWaitingResponse(board, user, seated);
             scheduleRoomPoll();
         });
     }
 
-    private LinearLayout roomColumn() {
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        int padding = Math.round(16 * getResources().getDisplayMetrics().density);
-        column.setPadding(padding, 0, padding, 0);
-        return column;
-    }
-
-    private void roomButton(LinearLayout column, int label, Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setOnClickListener(v -> action.run());
-        column.addView(button);
-    }
-
-    private void showWaiting(BoardRef board) {
-        LinearLayout panel = roomColumn();
-        TextView code = new TextView(this);
-        TextView label = new TextView(this);
-        label.setText(R.string.room_code);
-        panel.addView(label);
-        code.setText(board.joinCode());
-        code.setTextIsSelectable(true);
-        panel.addView(code);
-        waitingSummary = new TextView(this);
-        panel.addView(waitingSummary);
-        LinearLayout actions = new LinearLayout(this);
-        panel.addView(actions);
-        roomButton(actions, R.string.room_rules, this::editWaitingRules);
-        roomButton(actions, R.string.room_color, this::pickWaitingColor);
-        roomButton(actions, R.string.game_chat_button, this::openWaitingChat);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(panel);
-        waitingDialog = new AlertDialog.Builder(this).setTitle(R.string.lobby_title).setView(scroll)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> cancelWaiting(true))
-                .setPositiveButton(R.string.room_ready, null).setCancelable(false).show();
+    private void showWaiting(BoardRef board, boolean hidden) {
+        waitingDialog = RoomDialogs.waiting(this, hidden, board.joinCode(), this::editWaitingRules,
+                this::pickWaitingColor, this::openWaitingChat, () -> cancelWaiting(true)).show();
+        waitingSummary = waitingDialog.findViewById(R.id.room_summary);
         waitingDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             Member me = member(waitingState.players, waitingUser.uid);
             if (me == null) return;
@@ -389,41 +346,18 @@ public abstract class NetActivity extends BaseGameActivity {
                 (dialog, which) -> waitingCommand("SETUP", Collections.singletonMap("color", available.get(which)))).show();
     }
 
-    private EditText roomNumber(LinearLayout panel, int label, long value) {
-        TextView name = new TextView(this);
-        name.setText(label);
-        panel.addView(name);
-        EditText number = new EditText(this);
-        number.setSingleLine();
-        number.setInputType(InputType.TYPE_CLASS_NUMBER);
-        number.setText(getString(R.string.room_number, value));
-        panel.addView(number);
-        return number;
-    }
-
     private void editWaitingRules() {
         if (waitingState == null || waitingState.options == null) return;
         BoardRef board = waitingBoard;
         IgGameCenterModels.GameOptions options = waitingState.options;
-        LinearLayout form = roomColumn();
-        EditText size = roomNumber(form, R.string.room_size, options.boardSize);
-        EditText clock = roomNumber(form, R.string.room_time, options.timerTotalSeconds);
-        EditText increment = roomNumber(form, R.string.room_increment, options.timerIncrementSeconds);
-        CheckBox rated = new CheckBox(this);
-        rated.setText(R.string.room_rated);
-        rated.setChecked(options.scored);
-        form.addView(rated);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(form);
-        new AlertDialog.Builder(this).setTitle(R.string.room_rules).setView(scroll)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d,w) -> {
+        RoomDialogs.rules(this, options.boardSize, options.timerTotalSeconds,
+                options.timerIncrementSeconds, options.scored, (size, clock, increment, rated) -> {
                     if (waitingBoard != board) return;
                     LinkedHashMap<String,String> changes = new LinkedHashMap<>();
-                    if (!size.getText().toString().equals(getString(R.string.room_number, options.boardSize))) changes.put("boardSize", size.getText().toString());
-                    if (!clock.getText().toString().equals(getString(R.string.room_number, options.timerTotalSeconds))) changes.put("timerTotal", clock.getText().toString());
-                    if (!increment.getText().toString().equals(getString(R.string.room_number, options.timerIncrementSeconds))) changes.put("timerInc", increment.getText().toString());
-                    if (rated.isChecked() != options.scored) changes.put("scored", rated.isChecked() ? "1" : "0");
+                    if (!size.equals(getString(R.string.room_number, options.boardSize))) changes.put("boardSize", size);
+                    if (!clock.equals(getString(R.string.room_number, options.timerTotalSeconds))) changes.put("timerTotal", clock);
+                    if (!increment.equals(getString(R.string.room_number, options.timerIncrementSeconds))) changes.put("timerInc", increment);
+                    if (rated != options.scored) changes.put("scored", rated ? "1" : "0");
                     if (!changes.isEmpty()) waitingCommand("SETUP", changes);
                 }).show();
     }

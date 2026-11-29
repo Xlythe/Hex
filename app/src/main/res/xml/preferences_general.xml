@@ -12,12 +12,6 @@
             android:entries="@array/gameSizeArray"
             android:entryValues="@array/gameSizeValues" />
 
-        <CheckBoxPreference
-            android:title="@string/preferences_title_swap"
-            android:summary="@string/preferences_summary_swap"
-            android:defaultValue="@bool/DEFAULT_SWAP_ENABLED"
-            android:key="swapPref" />
-
         <Preference
             android:title="@string/preferences_title_timer"
             android:summary="@string/preferences_summary_timer"

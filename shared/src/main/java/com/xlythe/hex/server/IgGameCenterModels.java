@@ -110,10 +110,17 @@ public final class IgGameCenterModels {
 
     public static final class GameOptions {
         public static final List<String> COLORS = Collections.unmodifiableList(Arrays.asList(
-                "#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#ec4899"));
+                "#cc5c57", "#4ba5e2", "#93b53d", "#e3bd00", "#5f6ec2", "#f48935", "#c56b99"));
+
+        private static final List<String> LEGACY_COLORS = Arrays.asList(
+                "#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#ec4899");
 
         public String seatColor(int seat) {
             String selected = seat == 1 ? color1 : color2;
+            int legacyIndex = LEGACY_COLORS.indexOf(selected);
+            if (legacyIndex >= 0) {
+                return COLORS.get(legacyIndex);
+            }
             return COLORS.contains(selected) ? selected : COLORS.get(seat - 1);
         }
 

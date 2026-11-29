@@ -148,9 +148,9 @@
         <item>Blauw</item>
         <item>Groen</item>
         <item>Geel</item>
-        <item>Paars</item>
+        <item>Indigo</item>
         <item>Oranje</item>
-        <item>Roze</item>
+        <item>Oudroze</item>
     </string-array>
     <string name="room_ended">Dit spel is afgelopen.</string>
 </resources>

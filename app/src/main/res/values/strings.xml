@@ -148,9 +148,9 @@
         <item>Blue</item>
         <item>Green</item>
         <item>Yellow</item>
-        <item>Purple</item>
+        <item>Indigo</item>
         <item>Orange</item>
-        <item>Pink</item>
+        <item>Rose</item>
     </string-array>
     <string name="room_ended">This match has ended.</string>
     <string name="room_number" translatable="false">%1$d</string>

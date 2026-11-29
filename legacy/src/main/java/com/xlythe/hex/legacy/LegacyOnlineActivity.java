@@ -188,7 +188,12 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
         String reserved = position.opponentColor();
         List<String> colors = new ArrayList<>(GameOptions.COLORS);
         colors.remove(reserved);
-        new AlertDialog.Builder(this).setTitle(text(R.string.room_color)).setItems(colors.toArray(new String[0]),
+        String[] paletteNames = getResources().getStringArray(R.array.room_color_names);
+        String[] names = new String[colors.size()];
+        for (int i = 0; i < colors.size(); i++) {
+            names[i] = paletteNames[GameOptions.COLORS.indexOf(colors.get(i))];
+        }
+        new AlertDialog.Builder(this).setTitle(text(R.string.room_color)).setItems(names,
                 (d,w) -> setRule("color", colors.get(w))).show();
     }
 

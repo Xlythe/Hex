@@ -134,9 +134,9 @@
         <item>Blau</item>
         <item>Grün</item>
         <item>Gelb</item>
-        <item>Lila</item>
+        <item>Indigo</item>
         <item>Orange</item>
-        <item>Rosa</item>
+        <item>Altrosa</item>
     </string-array>
     <string name="room_ended">Dieses Spiel ist beendet.</string>
 </resources>

@@ -63,4 +63,13 @@
     <string name="room_rated">Toggle rated game</string>
     <string name="waiting_with_code">Waiting · %1$s</string>
     <string name="room_seconds_value">%1$d</string>
+    <string-array name="room_color_names">
+        <item>Red</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Yellow</item>
+        <item>Indigo</item>
+        <item>Orange</item>
+        <item>Rose</item>
+    </string-array>
 </resources>

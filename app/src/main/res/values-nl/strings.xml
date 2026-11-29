@@ -38,8 +38,6 @@
     <string name="preferences_title_game_size">Speelbord grootte</string>
     <string name="preferences_summary_game_size" formatted="false">Kies een grootte voor het speelbord (huidig: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Vul de rastergrootte in (bijv. 9)</string>
-    <string name="preferences_title_swap">Van plaats wisselen</string>
-    <string name="preferences_summary_swap">Sta de tweede speler toe om met je van plaats te wisselen tijdens de eerste zet</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Stel een tijdslimiet in (in minuten)</string>
     <string name="preferences_title_autosave">Automatisch opslaan</string>
@@ -153,4 +151,5 @@
         <item>Oudroze</item>
     </string-array>
     <string name="room_ended">Dit spel is afgelopen.</string>
+    <string name="room_waiting_title">Wachtruimte</string>
 </resources>

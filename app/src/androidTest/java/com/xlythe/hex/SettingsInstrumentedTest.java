@@ -133,8 +133,6 @@ public final class SettingsInstrumentedTest {
             onView(withText("9x9")).perform(click());
             assertEquals(9, Settings.getGridSize(context));
 
-            onView(withText(R.string.preferences_title_swap)).perform(click());
-
             onView(withText(R.string.preferences_title_timer)).perform(click());
             onView(withId(R.id.timerType)).perform(click());
             onView(withText("Per move"))

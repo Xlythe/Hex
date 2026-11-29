@@ -32,8 +32,6 @@
     <string name="preferences_title_game_size">Feldgröße</string>
     <string name="preferences_summary_game_size" formatted="false">Eine Spielfeldgröße wählen (Aktuell: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Eine Feldgröße eingeben (Bsp. 9)</string>
-    <string name="preferences_title_swap">Tauschen</string>
-    <string name="preferences_summary_swap">Dem zweiten Spieler erlauben, im ersten Zug ein Feld zu tauschen</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Die Zeit für einen Zug limitieren (in Minuten)</string>
     <string name="preferences_title_autosave">Autospeichern</string>
@@ -139,4 +137,5 @@
         <item>Altrosa</item>
     </string-array>
     <string name="room_ended">Dieses Spiel ist beendet.</string>
+    <string name="room_waiting_title">Warteraum</string>
 </resources>

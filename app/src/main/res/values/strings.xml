@@ -38,8 +38,6 @@
     <string name="preferences_title_game_size">Board Size</string>
     <string name="preferences_summary_game_size" formatted="false">Pick a size for the gameboard (Current: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Enter a grid size (Ex. 9)</string>
-    <string name="preferences_title_swap">Swap</string>
-    <string name="preferences_summary_swap">Allow the second player to swap places during their first move</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Limit the amount of time a player has (in minutes)</string>
     <string name="preferences_summary_custom_timer">Time in minutes</string>

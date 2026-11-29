@@ -96,4 +96,23 @@
     <string name="play_sync">Mit Xlythe synchronisieren</string>
     <string name="play_link_accounts">Play-Spiele-Profil %1$s mit Xlythe-Konto %2$s verknüpfen und Erfolge synchronisieren?</string>
     <string name="play_synced">Erfolge synchronisiert</string>
+    <string name="account_username">Benutzername</string>
+    <string name="account_password">Passwort</string>
+    <string name="account_email_optional">E-Mail (optional)</string>
+    <string name="account_sign_in_title">Bei Xlythe Hex anmelden</string>
+    <string name="account_sign_in">Anmelden</string>
+    <string name="account_create">Konto erstellen</string>
+    <string name="account_create_title">Xlythe-Hex-Konto erstellen</string>
+    <string name="account_username_required">Bitte gib einen Benutzernamen ein</string>
+    <string name="account_password_required">Bitte gib ein Passwort ein</string>
+    <string name="play_sign_in_failed">Anmeldung bei Google Play Spiele fehlgeschlagen.</string>
+    <string name="chat_self">Du</string>
+    <string name="chat_opponent">Gegner</string>
+    <string name="online_channel">Hex online</string>
+    <string name="online_channel_description">Züge und Chatnachrichten in Onlinepartien</string>
+    <string name="lobby_title">Offene Partien</string>
+    <string name="lobby_empty">Noch keine offenen Partien</string>
+    <string name="lobby_create">Partie erstellen</string>
+    <string name="lobby_sign_out">Abmelden</string>
+    <string name="lobby_game">Partie %1$s</string>
 </resources>

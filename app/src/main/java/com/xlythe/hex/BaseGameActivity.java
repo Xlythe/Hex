@@ -3,6 +3,7 @@ package com.xlythe.hex;
 import android.os.Bundle;
 import android.os.Build;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.google.android.gms.games.AchievementsClient;
 import com.google.android.gms.games.GamesSignInClient;
@@ -36,7 +37,7 @@ public abstract class BaseGameActivity extends AppCompatActivity {
         super.onStart();
         gamesSignInClient.isAuthenticated()
                 .addOnSuccessListener(result -> {
-                    if (result.isAuthenticated()) loadPlayGamesPlayer();
+                    if (result.isAuthenticated()) loadPlayGamesPlayer(false);
                     else onSignInFailed(null);
                 })
                 .addOnFailureListener(this::onSignInFailed);
@@ -54,10 +55,10 @@ public abstract class BaseGameActivity extends AppCompatActivity {
         Log.v(TAG, "User initiated sign in");
         gamesSignInClient.signIn()
                 .addOnSuccessListener(result -> {
-                    if (result.isAuthenticated()) loadPlayGamesPlayer();
-                    else onSignInFailed(null);
+                    if (result.isAuthenticated()) loadPlayGamesPlayer(true);
+                    else onInteractiveSignInFailed(null);
                 })
-                .addOnFailureListener(this::onSignInFailed);
+                .addOnFailureListener(this::onInteractiveSignInFailed);
     }
 
     @Nullable
@@ -65,11 +66,19 @@ public abstract class BaseGameActivity extends AppCompatActivity {
         return playGamesPlayerName;
     }
 
-    private void loadPlayGamesPlayer() {
+    private void onInteractiveSignInFailed(@Nullable Throwable reason) {
+        onSignInFailed(reason);
+        Toast.makeText(this, R.string.play_sign_in_failed, Toast.LENGTH_LONG).show();
+    }
+
+    private void loadPlayGamesPlayer(boolean userInitiated) {
         PlayGames.getPlayersClient(this).getCurrentPlayer()
                 .addOnSuccessListener(player ->
                         onSignInSucceeded(player.getDisplayName()))
-                .addOnFailureListener(this::onSignInFailed);
+                .addOnFailureListener(error -> {
+                    if (userInitiated) onInteractiveSignInFailed(error);
+                    else onSignInFailed(error);
+                });
     }
 
     public void onSignInSucceeded(String playerName) {

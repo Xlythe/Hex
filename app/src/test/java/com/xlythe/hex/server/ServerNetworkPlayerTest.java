@@ -24,6 +24,45 @@ import java.util.concurrent.TimeUnit;
 
 public class ServerNetworkPlayerTest {
     @Test
+    public void opponentResignationEndsGameWhileLocalPlayerIsWaitingForInput() throws Exception {
+        assertOpponentResignationEndsGame(1);
+    }
+
+    @Test
+    public void opponentResignationEndsGameWhileWaitingForRemoteMove() throws Exception {
+        assertOpponentResignationEndsGame(2);
+    }
+
+    private static void assertOpponentResignationEndsGame(int localTeam) throws Exception {
+        ServerNetworkPlayer remote = player(new IgGameCenterClient(new QueueTransport(), "device"),
+                3 - localTeam, Runnable::run);
+        PlayerObject local = new PlayerObject(localTeam);
+        Game game = new Game(new GameOptions.Builder().setGridSize(11).build(),
+                localTeam == 1 ? local : remote, localTeam == 1 ? remote : local);
+        game.start();
+        Thread loop = game.getGameThread();
+        try {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (loop.getState() != Thread.State.WAITING && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            assertEquals(Thread.State.WAITING, loop.getState());
+            remote.process(IgGameCenterXml.parseHandler("<handlerData><sessionInfo status=\"FINISHED\" owner=\"7\"/>"
+                    + "<memberInfo active=\"0\" finished=\"1\" place=\"1\"/>"
+                    + "<playerList><player uid=\"9\" stat=\"QUIT\"/></playerList>"
+                    + "<eventList><event eid=\"2\" uid=\"9\" type=\"ENDGAME\" data=\"GIVEUP\"/></eventList>"
+                    + "</handlerData>"), null);
+            loop.join(2000);
+            assertFalse(loop.isAlive());
+            assertEquals(local, game.getWinner());
+            assertEquals(0, game.getMoveList().size());
+        } finally {
+            game.stop();
+            loop.join(2000);
+        }
+    }
+
+    @Test
     public void serializesLocalMoveThenAppliesMockRemoteMove() throws Exception {
         QueueTransport transport = new QueueTransport();
         transport.responses.add(handler(

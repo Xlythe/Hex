@@ -36,6 +36,7 @@ import com.xlythe.hex.server.OnlineGameService;
 import com.xlythe.hex.server.OnlineNotificationState;
 import com.xlythe.hex.server.ServerNetworkPlayer;
 import com.xlythe.hex.view.BoardView;
+import com.xlythe.hex.view.GameBoardLayout;
 
 import java.io.IOException;
 import java.io.Serializable;
@@ -232,7 +233,7 @@ public class GameFragment extends HexFragment {
         undo = view.findViewById(R.id.undo);
         undo.setOnClickListener(v -> undo());
         chat = view.findViewById(R.id.chat);
-        chat.setVisibility(isNetGame() ? View.VISIBLE : View.GONE);
+        ((GameBoardLayout) view).setOnline(isNetGame());
         chat.setOnClickListener(v -> {
             getMainActivity().markChatRead();
             new GameChatDialogFragment().show(

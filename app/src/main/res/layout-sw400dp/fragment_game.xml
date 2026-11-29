@@ -1,4 +1,4 @@
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.xlythe.hex.view.GameBoardLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -8,7 +8,8 @@
         android:layout_height="match_parent" />
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:id="@+id/game_actions"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="7dp"
         android:layout_alignParentBottom="true" >
@@ -60,4 +61,4 @@
 
     </LinearLayout>
 
-</RelativeLayout>
+</com.xlythe.hex.view.GameBoardLayout>

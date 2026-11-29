@@ -118,4 +118,14 @@
     <string name="account_create_title">Create Xlythe Hex account</string>
     <string name="account_username_required">Username is required</string>
     <string name="account_password_required">Password is required</string>
+    <string name="play_sign_in_failed">Couldn’t sign in to Google Play Games.</string>
+    <string name="chat_self">You</string>
+    <string name="chat_opponent">Opponent</string>
+    <string name="online_channel">Online Hex</string>
+    <string name="online_channel_description">Turn and chat updates for online matches</string>
+    <string name="lobby_title">Open games</string>
+    <string name="lobby_empty">No open games yet</string>
+    <string name="lobby_create">Create game</string>
+    <string name="lobby_sign_out">Sign out</string>
+    <string name="lobby_game">Game %1$s</string>
 </resources>

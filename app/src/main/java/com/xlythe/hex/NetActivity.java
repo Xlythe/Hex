@@ -26,6 +26,7 @@ import com.xlythe.hex.server.IgGameCenterClient;
 import com.xlythe.hex.server.IgGameCenterModels.BoardRef;
 import com.xlythe.hex.server.IgGameCenterModels.HandlerResponse;
 import com.xlythe.hex.server.IgGameCenterModels.LobbyBoard;
+import com.xlythe.hex.view.OpenGamesDialog;
 import com.xlythe.hex.server.IgGameCenterModels.Member;
 import com.xlythe.hex.server.IgGameCenterModels.UserSession;
 import com.xlythe.hex.server.IgGameCenterProtocol;
@@ -66,6 +67,8 @@ public abstract class NetActivity extends BaseGameActivity {
     private UserSession waitingUser;
     private long waitingEventId;
     private ServerNetworkPlayer activeServerPlayer;
+    private String chatOwnerUid;
+    private String chatBoardSid;
     private final GameChatStore gameChatStore = new GameChatStore();
     private final List<Runnable> chatObservers = new ArrayList<>();
     private String localChatName = "";
@@ -213,6 +216,11 @@ public abstract class NetActivity extends BaseGameActivity {
     }
 
     public void signOutServerAccount() {
+        if (chatBoardSid != null && chatOwnerUid != null) {
+            OnlineNotifications.markChatRead(this, chatOwnerUid, chatBoardSid);
+            chatBoardSid = null;
+            chatOwnerUid = null;
+        }
         credentialStore.clear();
         OnlineNotificationState.clear(this);
         OnlineGameService.stop(this);
@@ -221,29 +229,8 @@ public abstract class NetActivity extends BaseGameActivity {
 
     private void showLobby(UserSession user, List<LobbyBoard> boards) {
         if (destroyed) return;
-        if (boards.isEmpty()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Open Games")
-                    .setMessage("No open Hex games were found.")
-                    .setPositiveButton("Create Game", (dialog, which) -> inviteFriends())
-                    .setNeutralButton("Sign Out", (dialog, which) -> signOutServerAccount())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-            return;
-        }
-
-        String[] labels = new String[boards.size()];
-        for (int i = 0; i < boards.size(); i++) {
-            LobbyBoard board = boards.get(i);
-            String owner = board.members.isEmpty() ? "Open game" : board.members.get(0).name;
-            labels[i] = owner + " · game " + board.sid;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Open Games")
-                .setItems(labels, (dialog, index) -> joinLobbyBoard(user, boards.get(index)))
-                .setNeutralButton("Sign Out", (dialog, which) -> signOutServerAccount())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        new OpenGamesDialog(this, boards, board -> joinLobbyBoard(user, board),
+                this::inviteFriends, this::signOutServerAccount).show();
     }
 
     private void joinLobbyBoard(UserSession user, LobbyBoard lobbyBoard) {
@@ -340,6 +327,8 @@ public abstract class NetActivity extends BaseGameActivity {
                 serverPlayerListener(user, board),
                 serverExecutor);
         activeServerPlayer = remotePlayer;
+        chatBoardSid = board.sid;
+        chatOwnerUid = user.uid;
         OnlineNotificationState.remember(this, board, user,
                 response.latestEventId(waitingEventId));
         if (foreground) OnlineNotificationState.foreground(this);
@@ -472,8 +461,8 @@ public abstract class NetActivity extends BaseGameActivity {
                             ownMessage);
                     notifyChatObservers();
                     if (!ownMessage && !OnlineGameService.isRunning() && !foreground) {
-                        OnlineNotifications.post(NetActivity.this, 1002,
-                                sender.isEmpty() ? "Hex message" : sender, message, board.sid);
+                        OnlineNotifications.postChat(NetActivity.this, user.uid, board.sid, eventId,
+                                sender, message, timestampSeconds);
                     }
                 });
             }
@@ -516,6 +505,9 @@ public abstract class NetActivity extends BaseGameActivity {
     }
 
     public void markChatRead() {
+        if (chatBoardSid != null && chatOwnerUid != null) {
+            OnlineNotifications.markChatRead(this, chatOwnerUid, chatBoardSid);
+        }
         gameChatStore.markRead();
         notifyChatObservers();
     }

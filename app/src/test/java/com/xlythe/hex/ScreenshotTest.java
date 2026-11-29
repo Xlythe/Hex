@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -33,15 +34,20 @@ import com.hex.core.PlayerObject;
 import com.hex.core.Point;
 import com.hex.core.Timer;
 import com.xlythe.hex.compat.Game;
+import com.xlythe.hex.server.IgGameCenterModels.LobbyBoard;
+import com.xlythe.hex.server.IgGameCenterModels.Member;
 import com.xlythe.hex.view.BoardView;
+import com.xlythe.hex.view.GameBoardLayout;
 import com.xlythe.hex.view.HexDialogView;
 import com.xlythe.hex.view.HexagonLayout;
+import com.xlythe.hex.view.OpenGamesView;
 import com.xlythe.hex.view.SelectorLayout;
 
 import org.junit.Rule;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 
 /**
  * Golden-image coverage for every XML-backed screen in the application.
@@ -215,7 +221,32 @@ public class ScreenshotTest {
 
     @Test
     public void gameBoard() {
-        View view = inflate(R.layout.fragment_game);
+        snapshot(gameBoard(false));
+    }
+
+    @Test
+    public void onlineBoardLeavesRoomForChat() {
+        GameBoardLayout layout = gameBoard(true);
+        snapshot(layout);
+        assertTrue(layout.findViewById(R.id.board).getHeight() > 0);
+        assertTrue(layout.findViewById(R.id.board).getBottom() <= layout.findViewById(R.id.game_actions).getTop());
+    }
+
+    @Test
+    public void openGames() {
+        FrameLayout host = new FrameLayout(paparazzi.getContext());
+        OpenGamesView panel = (OpenGamesView) inflate(R.layout.dialog_open_games);
+        Member owner = new Member("1", "Blue", "1", "READY", false, false, 0, 0);
+        panel.setRooms(Collections.singletonList(new LobbyBoard("42", "gc1", "WAIT", "1",
+                false, Collections.singletonList(owner))));
+        int width = Math.round(400 * host.getResources().getDisplayMetrics().density);
+        host.addView(panel, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        snapshot(host);
+    }
+
+    private GameBoardLayout gameBoard(boolean online) {
+        GameBoardLayout view = (GameBoardLayout) inflate(R.layout.fragment_game);
+        view.setOnline(online);
         BoardView board = view.findViewById(R.id.board);
         PlayerObject player1 = new PlayerObject(1);
         player1.setName("Player 1");
@@ -233,7 +264,7 @@ public class ScreenshotTest {
         board.setActionText("Your turn");
         board.setTimerText("Time left");
         board.setGame(new Game(options, player1, player2));
-        snapshot(view);
+        return view;
     }
 
     @Test

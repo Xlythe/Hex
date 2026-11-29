@@ -1,0 +1,48 @@
+<com.xlythe.hex.view.OpenGamesView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lobby_panel"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/lobby_heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/lobby_title"
+        android:textColor="@color/bar_background"
+        android:textSize="22sp" />
+
+    <ListView
+        android:id="@+id/lobby_rooms"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="4dp" />
+
+    <TextView
+        android:id="@+id/lobby_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="@string/lobby_empty"
+        android:textColor="@color/white"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="end|center_vertical">
+
+        <Button style="@style/LobbyAction" android:id="@+id/lobby_cancel" android:text="@android:string/cancel" />
+        <Button style="@style/LobbyAction" android:id="@+id/lobby_sign_out" android:text="@string/lobby_sign_out" />
+        <Button style="@style/LobbyAction" android:id="@+id/lobby_create" android:text="@string/lobby_create" />
+    </LinearLayout>
+</com.xlythe.hex.view.OpenGamesView>

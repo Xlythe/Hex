@@ -70,7 +70,7 @@ public abstract class NetActivity extends BaseGameActivity {
     private IgGameCenterClient serverClient;
     private ServerCredentialStore credentialStore;
     private ScheduledFuture<?> roomPoll;
-    private AlertDialog waitingDialog;
+    private RoomDialogs waitingDialog;
     private Dialog waitingChatDialog;
     private HandlerResponse waitingState;
     private TextView waitingSummary;
@@ -300,9 +300,10 @@ public abstract class NetActivity extends BaseGameActivity {
 
     private void showWaiting(BoardRef board, boolean hidden) {
         waitingDialog = RoomDialogs.waiting(this, hidden, board.joinCode(), this::editWaitingRules,
-                this::pickWaitingColor, this::openWaitingChat, () -> cancelWaiting(true)).show();
+                this::pickWaitingColor, this::openWaitingChat, () -> cancelWaiting(true));
+        waitingDialog.show();
         waitingSummary = waitingDialog.findViewById(R.id.room_summary);
-        waitingDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        waitingDialog.readyButton().setOnClickListener(v -> {
             Member me = member(waitingState.players, waitingUser.uid);
             if (me == null) return;
             if ("OFFERSTART".equals(me.status)) waitingCommand("PLACE", Collections.singletonMap("place", me.place));
@@ -354,9 +355,9 @@ public abstract class NetActivity extends BaseGameActivity {
                 options.timerIncrementSeconds, options.scored, (size, clock, increment, rated) -> {
                     if (waitingBoard != board) return;
                     LinkedHashMap<String,String> changes = new LinkedHashMap<>();
-                    if (!size.equals(getString(R.string.room_number, options.boardSize))) changes.put("boardSize", size);
-                    if (!clock.equals(getString(R.string.room_number, options.timerTotalSeconds))) changes.put("timerTotal", clock);
-                    if (!increment.equals(getString(R.string.room_number, options.timerIncrementSeconds))) changes.put("timerInc", increment);
+                    if (!size.equals(Long.toString(options.boardSize))) changes.put("boardSize", size);
+                    if (!clock.equals(Long.toString(options.timerTotalSeconds))) changes.put("timerTotal", clock);
+                    if (!increment.equals(Long.toString(options.timerIncrementSeconds))) changes.put("timerInc", increment);
                     if (rated != options.scored) changes.put("scored", rated ? "1" : "0");
                     if (!changes.isEmpty()) waitingCommand("SETUP", changes);
                 }).show();
@@ -401,7 +402,7 @@ public abstract class NetActivity extends BaseGameActivity {
         }
         StringBuilder summary = new StringBuilder();
         if (response.options != null) summary.append(response.options.boardSize).append(" × ").append(response.options.boardSize)
-                .append(" · ").append(response.options.timerTotalSeconds).append("s + ").append(response.options.timerIncrementSeconds).append("s");
+                .append(" · ").append(android.text.format.DateUtils.formatElapsedTime(response.options.timerTotalSeconds)).append(" + ").append(android.text.format.DateUtils.formatElapsedTime(response.options.timerIncrementSeconds));
         String[] colorNames = getResources().getStringArray(R.array.room_color_names);
         for (Member player : response.players) {
             summary.append("\n").append(getString(R.string.room_state, player.name,
@@ -413,7 +414,7 @@ public abstract class NetActivity extends BaseGameActivity {
         }
         waitingSummary.setText(summary);
         Member me = member(response.players, user.uid);
-        waitingDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(me != null && "OFFERSTART".equals(me.status)
+        waitingDialog.readyButton().setText(me != null && "OFFERSTART".equals(me.status)
                 ? R.string.room_unready : R.string.room_ready);
     }
 

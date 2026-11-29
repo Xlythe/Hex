@@ -152,4 +152,6 @@
     </string-array>
     <string name="room_ended">Dit spel is afgelopen.</string>
     <string name="room_waiting_title">Wachtruimte</string>
+    <string name="room_leave">Kamer verlaten</string>
+    <string name="room_range">Vul een waarde tussen %1$d en %2$d in.</string>
 </resources>

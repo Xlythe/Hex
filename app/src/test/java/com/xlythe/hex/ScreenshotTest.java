@@ -227,24 +227,24 @@ public class ScreenshotTest {
 
     @Test
     public void privateRoomCreated() {
-        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.waiting(roomContext(), true,
-                "gc1:2748", () -> {}, () -> {}, () -> {}, () -> {}).create();
+        RoomDialogs dialog = RoomDialogs.waiting(roomContext(), true,
+                "gc1:2748", () -> {}, () -> {}, () -> {}, () -> {});
         dialog.create();
-        ((TextView) dialog.findViewById(R.id.room_summary)).setText("11 × 11 · 900s + 5s\nAlex · Waiting · Red");
+        ((TextView) dialog.findViewById(R.id.room_summary)).setText("11 × 11 · 15:00 + 00:05\nAlex · Waiting · Red");
         snapshotDialog(dialog);
     }
 
     @Test
     public void editingRoomRules() {
-        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.rules(roomContext(),
-                13, 1800, 10, true, (size, time, increment, rated) -> {}).create();
+        RoomDialogs dialog = RoomDialogs.rules(roomContext(),
+                13, 1800, 10, true, (size, time, increment, rated) -> {});
         dialog.create();
         snapshotDialog(dialog);
     }
 
     @Test
     public void enteringInviteCode() {
-        androidx.appcompat.app.AlertDialog dialog = RoomDialogs.join(roomContext(), code -> {}).create();
+        RoomDialogs dialog = RoomDialogs.join(roomContext(), code -> {});
         dialog.create();
         ((android.widget.EditText) dialog.findViewById(R.id.room_invite_code)).setText("gc1:2748");
         snapshotDialog(dialog);
@@ -254,18 +254,20 @@ public class ScreenshotTest {
         return new androidx.appcompat.view.ContextThemeWrapper(paparazzi.getContext(), R.style.LightTheme);
     }
 
-    private void snapshotDialog(androidx.appcompat.app.AlertDialog dialog) {
+    private void snapshotDialog(RoomDialogs dialog) {
         FrameLayout host = new FrameLayout(paparazzi.getContext());
-        host.setBackgroundColor(0xff303030);
-        ViewGroup content = dialog.findViewById(android.R.id.content);
-        View panel = content.getChildAt(0);
-        content.removeView(panel);
-        android.util.TypedValue surface = new android.util.TypedValue();
-        dialog.getContext().getTheme().resolveAttribute(android.R.attr.colorBackground, surface, true);
-        panel.setBackgroundColor(surface.data);
-        int width = Math.round(400 * host.getResources().getDisplayMetrics().density);
-        width = Math.min(width, host.getResources().getDisplayMetrics().widthPixels);
-        host.addView(panel, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
+        View menu = inflate(R.layout.fragment_online_selection);
+        SelectorLayout selector = menu.findViewById(R.id.buttons);
+        configure(selector.getButtons()[0], R.string.online_selection_button_quick, R.color.select_quick_game);
+        configure(selector.getButtons()[1], R.string.online_selection_button_invite, R.color.select_friends);
+        configure(selector.getButtons()[2], R.string.online_selection_button_pending, R.color.select_pending_invites);
+        host.addView(menu);
+        View scrim = new View(host.getContext());
+        scrim.setBackgroundColor(0x8c000000);
+        host.addView(scrim);
+        View panel = dialog.panel;
+        ((ViewGroup) panel.getParent()).removeView(panel);
+        host.addView(panel, new FrameLayout.LayoutParams(RoomDialogs.panelWidth(host.getContext()), -2, Gravity.CENTER));
         snapshot(host);
     }
 

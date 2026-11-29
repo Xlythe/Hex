@@ -2,6 +2,8 @@ package com.xlythe.hex.view;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -53,7 +55,8 @@ public class BoardView extends View {
     private String mTitleText;
     private String mActionText;
     private String mTimerText;
-    private Paint mTextPaint;
+    private float leftLabelWidth;
+    private TextPaint mTextPaint;
     private Paint mLargeTextPaint;
 
     public BoardView(Context context) {
@@ -88,7 +91,7 @@ public class BoardView extends View {
         mPieceMargin = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, dm);
         mPieceWhiteBorder = mPieceMargin + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2, dm);
         mPieceLightBorder = mPieceWhiteBorder + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 5, dm);
-        mTextPaint = new Paint();
+        mTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         mTextPaint.setColor(Color.WHITE);
         mTextPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 22, dm));
         mLargeTextPaint = new Paint(mTextPaint);
@@ -209,8 +212,7 @@ public class BoardView extends View {
 
             if (mTitleText != null && mActionText != null) {
                 String titleText = String.format(mTitleText, player.getName());
-                int textLength = (int) Math.max(mTextPaint.measureText(titleText), mLargeTextPaint.measureText(mActionText));
-                float posX = player.getTeam() == 1 ? mTextMargin + textLength : getWidth() - mTextMargin;
+                float posX = getWidth() - mTextMargin;
                 float posY = player.getTeam() == 1 ? getHeight() / 2f : mTextMargin + mTextPaint.getTextSize();
                 if (player.getTeam() == 2 && topRightControlHeight > 0) {
                     // On short timed boards keep the turn label beside Chat so the clock stays clear.
@@ -221,8 +223,19 @@ public class BoardView extends View {
                         posX -= topRightControlWidth;
                     }
                 }
-                canvas.drawText(titleText, posX - mTextPaint.measureText(titleText), posY, mTextPaint);
-                canvas.drawText(mActionText, posX - mLargeTextPaint.measureText(mActionText), posY + mLargeTextPaint.getTextSize(), mLargeTextPaint);
+                if (player.getTeam() == 1) {
+                    String name = TextUtils.ellipsize(titleText, mTextPaint, leftLabelWidth,
+                            TextUtils.TruncateAt.END).toString();
+                    canvas.drawText(name, mTextMargin, posY, mTextPaint);
+                    float size = mLargeTextPaint.getTextSize();
+                    float width = mLargeTextPaint.measureText(mActionText);
+                    if (width > leftLabelWidth) mLargeTextPaint.setTextSize(size * leftLabelWidth / width);
+                    canvas.drawText(mActionText, mTextMargin, posY + mLargeTextPaint.getTextSize(), mLargeTextPaint);
+                    mLargeTextPaint.setTextSize(size);
+                } else {
+                    canvas.drawText(titleText, posX - mTextPaint.measureText(titleText), posY, mTextPaint);
+                    canvas.drawText(mActionText, posX - mLargeTextPaint.measureText(mActionText), posY + mLargeTextPaint.getTextSize(), mLargeTextPaint);
+                }
             }
         } else {
             mPlayer1Background.getPaint().setColor(mGame.getPlayer1().getColor());
@@ -233,12 +246,11 @@ public class BoardView extends View {
             if (mTitleText != null) {
                 String p1TitleText = mGame.getPlayer1().getName();
                 String p2TitleText = mGame.getPlayer2().getName();
-                int p1TextLength = (int) mTextPaint.measureText(p1TitleText);
-                float p1PosX = mTextMargin + p1TextLength;
+                p1TitleText = TextUtils.ellipsize(p1TitleText, mTextPaint, leftLabelWidth, TextUtils.TruncateAt.END).toString();
                 float p1PosY = getHeight() / 2f;
                 float p2PosX = getWidth() - mTextMargin;
                 float p2PosY = Math.max(mTextMargin, topRightControlHeight + mTextMargin / 2f) + mTextPaint.getTextSize();
-                canvas.drawText(p1TitleText, p1PosX - mTextPaint.measureText(p1TitleText), p1PosY, mTextPaint);
+                canvas.drawText(p1TitleText, mTextMargin, p1PosY, mTextPaint);
                 canvas.drawText(p2TitleText, p2PosX - mTextPaint.measureText(p2TitleText), p2PosY, mTextPaint);
             }
         }
@@ -295,6 +307,17 @@ public class BoardView extends View {
         double hrad = radius * Math.sqrt(3) / 2;
         int yOffset = (int) ((windowHeight - ((3 * radius / 2) * (mGame.gamePieces[0].length - 1) + 2 * radius)) / 2);
         int xOffset = (int) ((windowWidth - (hrad * mGame.gamePieces.length * 2 + hrad * (mGame.gamePieces.length - 1))) / 2);
+
+        // The first tile moves right on each successive row. Only rows beside the text constrain it.
+        leftLabelWidth = w - 2 * mTextMargin;
+        for (int row = 0; row < n; row++) {
+            double top = mMargin + yOffset + 1.5 * radius * row;
+            if (top + 2 * radius >= h / 2f + mTextPaint.ascent()
+                    && top <= h / 2f + mLargeTextPaint.getTextSize() + mLargeTextPaint.descent()) {
+                leftLabelWidth = Math.max(0, (float) (xOffset + row * hrad) - mTextMargin - mPieceMargin);
+                break;
+            }
+        }
 
         // Shape of a hexagon
         Path path = new Path();

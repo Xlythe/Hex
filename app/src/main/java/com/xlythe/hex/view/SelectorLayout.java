@@ -22,6 +22,7 @@ import android.view.animation.AccelerateInterpolator;
 import com.hex.core.Point;
 
 import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 import androidx.annotation.Nullable;
 
 /**
@@ -191,11 +192,12 @@ public class SelectorLayout extends View implements OnTouchListener {
             if (button.isEnabled() && (button.isPressed() || button.isSelected())) {
                 color = getDarkerColor(color);
             }
-            button.buttonDrawable.getPaint().setColor(color);
-            button.mirrorButtonDrawable.getPaint().setColor(color);
-            // At the crossover luminance black and white each have at least 4.5:1 contrast.
-            mButtonTextPaint.setColor(androidx.core.graphics.ColorUtils.calculateLuminance(color) > .179
-                    ? Color.BLACK : Color.WHITE);
+            int labelColor = color;
+            while (ColorUtils.calculateContrast(Color.WHITE, labelColor) < 4.5) {
+                labelColor = ColorUtils.blendARGB(labelColor, Color.BLACK, .08f);
+            }
+            button.buttonDrawable.getPaint().setColor(button.upperLabel ? labelColor : color);
+            button.mirrorButtonDrawable.getPaint().setColor(button.upperLabel ? color : labelColor);
             button.buttonDrawable.draw(canvas);
             button.mirrorButtonDrawable.draw(canvas);
             canvas.save();

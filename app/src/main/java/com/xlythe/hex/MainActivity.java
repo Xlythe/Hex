@@ -46,7 +46,8 @@ public class MainActivity extends NetActivity {
             mMainFragment = new MainFragment();
             mMainFragment.setInitialRotation(-120f);
             mMainFragment.setInitialSpin(50f);
-            getSupportFragmentManager().beginTransaction().add(R.id.content, mMainFragment).commit();
+            getSupportFragmentManager().beginTransaction().add(R.id.content, mMainFragment).commitNow();
+            if (HexLinks.opensRules(getIntent())) swapFragment(new InstructionsFragment());
         } else {
             Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.content);
             invalidateFragmentState(fragment);

@@ -153,4 +153,6 @@
     </string-array>
     <string name="room_ended">This match has ended.</string>
     <string name="room_number" translatable="false">%1$d</string>
+    <string name="room_leave">Leave room</string>
+    <string name="room_range">Enter a value from %1$d to %2$d.</string>
 </resources>

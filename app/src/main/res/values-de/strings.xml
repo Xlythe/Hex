@@ -138,4 +138,6 @@
     </string-array>
     <string name="room_ended">Dieses Spiel ist beendet.</string>
     <string name="room_waiting_title">Warteraum</string>
+    <string name="room_leave">Raum verlassen</string>
+    <string name="room_range">Gib einen Wert von %1$d bis %2$d ein.</string>
 </resources>

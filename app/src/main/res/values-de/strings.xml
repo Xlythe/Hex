@@ -74,6 +74,7 @@
     <string name="donate_gold_price">$4,99</string>
     <string name="game_chat_button">Chat</string>
     <string name="game_chat_unread">Chat (%1$d)</string>
+    <string name="game_chat_close">Chat schließen</string>
     <string name="game_chat_title">Spielchat</string>
     <string name="game_chat_empty">Noch keine Nachrichten. Begrüße deinen Gegner oder wünsche viel Glück.</string>
     <string name="game_chat_hint">Nachricht an den Gegner</string>

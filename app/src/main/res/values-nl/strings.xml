@@ -88,6 +88,7 @@
 
     <string name="game_chat_button">Chat</string>
     <string name="game_chat_unread">Chat (%1$d)</string>
+    <string name="game_chat_close">Chat sluiten</string>
     <string name="game_chat_title">Spelchat</string>
     <string name="game_chat_empty">Nog geen berichten. Zeg hallo of wens je tegenstander succes.</string>
     <string name="game_chat_hint">Bericht aan je tegenstander</string>

@@ -1,6 +1,8 @@
 package com.xlythe.hex.view;
 
 import android.content.Context;
+import android.graphics.Rect;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.RelativeLayout;
@@ -11,6 +13,8 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.xlythe.hex.R;
 
+import java.util.Collections;
+
 public final class GameBoardLayout extends RelativeLayout {
     public GameBoardLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -20,6 +24,14 @@ public final class GameBoardLayout extends RelativeLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         View corner = findViewById(R.id.chat_corner);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            corner.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                // Reserve a short pull zone beside Chat; system Back keeps the rest of the edge.
+                int pullHeight = Math.round(160 * getResources().getDisplayMetrics().density);
+                Rect pullZone = new Rect(left, top, getWidth(), Math.min(getHeight(), top + pullHeight));
+                setSystemGestureExclusionRects(Collections.singletonList(pullZone));
+            });
+        }
         LayoutParams params = (LayoutParams) corner.getLayoutParams();
         int marginRight = params.rightMargin;
         int marginTop = params.topMargin;
@@ -36,6 +48,9 @@ public final class GameBoardLayout extends RelativeLayout {
 
     public void setOnline(boolean online) {
         findViewById(R.id.chat_corner).setVisibility(online ? View.VISIBLE : View.GONE);
+        if (!online && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            setSystemGestureExclusionRects(Collections.emptyList());
+        }
     }
 
     @Override

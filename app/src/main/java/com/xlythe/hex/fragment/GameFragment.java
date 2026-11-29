@@ -14,6 +14,11 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -38,6 +43,7 @@ import com.xlythe.hex.server.OnlineNotificationState;
 import com.xlythe.hex.server.ServerNetworkPlayer;
 import com.xlythe.hex.view.BoardView;
 import com.xlythe.hex.view.GameBoardLayout;
+import com.xlythe.hex.view.GameChatView;
 
 import java.io.IOException;
 import java.io.Serializable;
@@ -76,6 +82,8 @@ public class GameFragment extends HexFragment {
     private Button exit;
     private Button newGame;
     private Button undo;
+    private DrawerLayout drawers;
+    private GameChatView chatPanel;
     private final Runnable chatObserver = this::updateChatButton;
 
     /**
@@ -216,7 +224,12 @@ public class GameFragment extends HexFragment {
     }
 
     private View applyBoard(@NonNull LayoutInflater inflater, ViewGroup container) {
-        View view = inflater.inflate(R.layout.fragment_game, container, false);
+        boolean online = isNetGame();
+        View view = inflater.inflate(online ? R.layout.fragment_online_game : R.layout.fragment_game, container, false);
+        if (online) {
+            GameBoardLayout content = view.findViewById(R.id.game_content);
+            content.setOnline(true);
+        }
 
         board = view.findViewById(R.id.board);
         board.setGame(game);
@@ -233,13 +246,6 @@ public class GameFragment extends HexFragment {
         newGame.setOnClickListener(v -> newGame());
         undo = view.findViewById(R.id.undo);
         undo.setOnClickListener(v -> undo());
-        ((GameBoardLayout) view).setOnline(isNetGame());
-        view.findViewById(R.id.chat).setOnClickListener(v -> {
-            getMainActivity().markChatRead();
-            new GameChatDialogFragment().show(
-                    getParentFragmentManager(), GameChatDialogFragment.TAG);
-        });
-
         undo.setNextFocusRightId(R.id.board);
         board.setNextFocusLeftId(R.id.undo);
 
@@ -270,9 +276,60 @@ public class GameFragment extends HexFragment {
         return type.isInstance(value) ? type.cast(value) : null;
     }
 
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        drawers = view.findViewById(R.id.game_drawers);
+        if (drawers == null) return;
+        chatPanel = view.findViewById(R.id.chat_drawer);
+        View chatButton = view.findViewById(R.id.chat);
+        ViewCompat.setAccessibilityPaneTitle(chatPanel, getString(R.string.game_chat_title));
+        drawers.setScrimColor(0x58000000);
+        chatButton.setOnClickListener(v -> drawers.openDrawer(chatPanel));
+        chatPanel.findViewById(R.id.chat_close).setOnClickListener(v -> drawers.closeDrawer(chatPanel));
+        chatPanel.setOnSendListener(getMainActivity()::sendGameChatMessage);
+        OnBackPressedCallback back = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() {
+                drawers.closeDrawer(chatPanel);
+            }
+        };
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), back);
+        drawers.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override public void onDrawerSlide(@NonNull View panel, float offset) {
+                back.setEnabled(offset > 0);
+            }
+
+            @Override public void onDrawerOpened(@NonNull View panel) {
+                back.setEnabled(true);
+                getMainActivity().markChatRead();
+            }
+
+            @Override public void onDrawerClosed(@NonNull View panel) {
+                back.setEnabled(false);
+                WindowInsetsControllerCompat controller = ViewCompat.getWindowInsetsController(panel);
+                if (controller != null) controller.hide(WindowInsetsCompat.Type.ime());
+                panel.clearFocus();
+                chatButton.requestFocus();
+            }
+        });
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        drawers = null;
+        chatPanel = null;
+    }
+
     private void updateChatButton() {
         View view = getView();
-        if (view == null) return;
+        if (view == null || chatPanel == null) return;
+        boolean open = drawers.isDrawerOpen(chatPanel);
+        if (open && getMainActivity().getGameChatStore().unreadCount() > 0) {
+            getMainActivity().markChatRead();
+            return;
+        }
+        chatPanel.setMessages(getMainActivity().getGameChatStore().snapshot());
         View chat = view.findViewById(R.id.chat);
         int unread = getMainActivity().getGameChatStore().unreadCount();
         chat.setContentDescription(unread == 0 ? getString(R.string.game_chat_button)

@@ -1,6 +1,7 @@
 package com.xlythe.hex;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
@@ -20,6 +21,7 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
@@ -34,10 +36,12 @@ import com.hex.core.PlayerObject;
 import com.hex.core.Point;
 import com.hex.core.Timer;
 import com.xlythe.hex.compat.Game;
+import com.xlythe.hex.server.GameChatMessage;
 import com.xlythe.hex.server.IgGameCenterModels.LobbyBoard;
 import com.xlythe.hex.server.IgGameCenterModels.Member;
 import com.xlythe.hex.view.BoardView;
 import com.xlythe.hex.view.GameBoardLayout;
+import com.xlythe.hex.view.GameChatView;
 import com.xlythe.hex.view.HexDialogView;
 import com.xlythe.hex.view.HexagonLayout;
 import com.xlythe.hex.view.OpenGamesView;
@@ -47,6 +51,7 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.Collections;
 
 /**
@@ -271,6 +276,11 @@ public class ScreenshotTest {
 
     private GameBoardLayout gameBoard(boolean online) {
         GameBoardLayout view = (GameBoardLayout) inflate(R.layout.fragment_game);
+        configureBoard(view, online);
+        return view;
+    }
+
+    private void configureBoard(GameBoardLayout view, boolean online) {
         view.setOnline(online);
         BoardView board = view.findViewById(R.id.board);
         PlayerObject player1 = new PlayerObject(1);
@@ -289,7 +299,6 @@ public class ScreenshotTest {
         board.setActionText("Your turn");
         board.setTimerText("Time left");
         board.setGame(new Game(options, player1, player2));
-        return view;
     }
 
     @Test
@@ -349,8 +358,27 @@ public class ScreenshotTest {
     }
 
     @Test
-    public void gameChatDialog() {
-        snapshot(R.layout.dialog_game_chat);
+    public void gameChatDrawer() {
+        DrawerLayout drawers = (DrawerLayout) inflate(R.layout.fragment_online_game);
+        configureBoard(drawers.findViewById(R.id.game_content), true);
+        GameChatView panel = drawers.findViewById(R.id.chat_drawer);
+        panel.setMessages(Arrays.asList(
+                new GameChatMessage("1", "Blue", "Going for the right edge?", 0, false, GameChatMessage.Delivery.SENT),
+                new GameChatMessage("2", "Gold", "I'll try to connect here.", 60000, true, GameChatMessage.Delivery.SENT)));
+        drawers.openDrawer(panel, false);
+        TextView input = panel.findViewById(R.id.chat_input);
+        input.setText("Your move!");
+        snapshot(drawers);
+        assertTrue(drawers.isDrawerOpen(panel));
+        assertTrue(panel.getWidth() < drawers.getWidth());
+        assertEquals(drawers.getWidth(), panel.getRight());
+        assertEquals(drawers.getWidth(), drawers.findViewById(R.id.board).getWidth());
+        StringBuilder sent = new StringBuilder();
+        panel.setOnSendListener(sent::append);
+        panel.findViewById(R.id.chat_send).performClick();
+        assertEquals("Your move!", sent.toString());
+        assertEquals("", input.getText().toString());
+        assertFalse(panel.findViewById(R.id.chat_send).isEnabled());
     }
 
     private void snapshot(int layoutResource) {

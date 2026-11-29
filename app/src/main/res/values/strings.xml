@@ -54,6 +54,7 @@
     <string name="game_chat_button">Chat</string>
     <string name="game_chat_badge_overflow" translatable="false">%1$d+</string>
     <string name="game_chat_unread">Chat (%1$d)</string>
+    <string name="game_chat_close">Close chat</string>
     <string name="game_chat_title">Game chat</string>
     <string name="game_chat_empty">No messages yet. Say hello or wish your opponent good luck.</string>
     <string name="game_chat_hint">Message your opponent</string>

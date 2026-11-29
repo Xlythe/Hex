@@ -19,4 +19,7 @@
     <color name="select_quick_game">#f9db00</color>
     <color name="select_friends">#5f6ec2</color>
     <color name="select_pending_invites">#f48935</color>
+    <color name="chat_surface">#1E2329</color>
+    <color name="chat_secondary">#BCC7D1</color>
+    <color name="chat_divider">#3B454F</color>
 </resources>

@@ -31,7 +31,7 @@
 
     <!-- Online selection page -->
     <string name="online_selection_button_quick">snel spel</string>
-    <string name="online_selection_button_invite">spel maken</string>
+    <string name="online_selection_button_invite">Privéspel</string>
     <string name="online_selection_button_pending">spellen bekijken</string>
 
     <!-- Preferences -->
@@ -130,4 +130,27 @@
     <string name="account_create_title">Xlythe Hex-account aanmaken</string>
     <string name="account_username_required">Vul een gebruikersnaam in</string>
     <string name="account_password_required">Vul een wachtwoord in</string>
+    <string name="join_code">Met code deelnemen</string>
+    <string name="room_code">Kamercode</string>
+    <string name="room_ready">Klaar</string>
+    <string name="room_unready">Niet klaar</string>
+    <string name="room_rules">Spelregels</string>
+    <string name="room_color">Je kleur</string>
+    <string name="room_size">Bordgrootte</string>
+    <string name="room_time">Klok (seconden)</string>
+    <string name="room_increment">Extra tijd (seconden)</string>
+    <string name="room_rated">Gerangschikt spel</string>
+    <string name="room_invalid">Controleer de code of instellingen.</string>
+    <string name="room_wait">Wacht</string>
+    <string name="room_state">%1$s · %2$s</string>
+    <string-array name="room_color_names">
+        <item>Rood</item>
+        <item>Blauw</item>
+        <item>Groen</item>
+        <item>Geel</item>
+        <item>Paars</item>
+        <item>Oranje</item>
+        <item>Roze</item>
+    </string-array>
+    <string name="room_ended">Dit spel is afgelopen.</string>
 </resources>

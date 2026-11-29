@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 /** The orange Browse Games sector opens a room list with the same clipped edges. */
 public final class OpenGamesDialog extends Dialog {
     public OpenGamesDialog(Activity activity, List<LobbyBoard> boards, Consumer<LobbyBoard> join,
-            Runnable create, Runnable signOut) {
+            Runnable create, Runnable joinCode, Runnable signOut) {
         super(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -34,6 +34,7 @@ public final class OpenGamesDialog extends Dialog {
         });
         findViewById(R.id.lobby_sign_out).setOnClickListener(v -> { dismiss(); signOut.run(); });
         findViewById(R.id.lobby_cancel).setOnClickListener(v -> dismiss());
+        findViewById(R.id.join_code).setOnClickListener(v -> { dismiss(); joinCode.run(); });
         View createButton = findViewById(R.id.lobby_create);
         createButton.setOnClickListener(v -> { dismiss(); create.run(); });
         int available = activity.getWindow().getDecorView().getWidth();

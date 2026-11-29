@@ -177,7 +177,8 @@ public final class IgGameCenterXml {
                     longValue(childText(optionElement, "timerTotal"), 0),
                     longValue(childText(optionElement, "timerInc"), 0),
                     "1".equals(childText(optionElement, "scored")),
-                    "1".equals(hidden));
+                    "1".equals(hidden), childText(optionElement, "color1"), childText(optionElement, "color2"),
+                    childText(optionElement, "rulesRevision"));
         }
 
         Element gameData = firstElement(handler, "gameData");

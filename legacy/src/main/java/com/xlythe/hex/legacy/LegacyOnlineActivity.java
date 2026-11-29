@@ -1,6 +1,9 @@
 package com.xlythe.hex.legacy;
 
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.view.View;
+import android.widget.Button;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.InputType;
@@ -19,12 +22,15 @@ import com.xlythe.hex.server.IgGameCenterModels.BoardRef;
 import com.xlythe.hex.server.IgGameCenterModels.Event;
 import com.xlythe.hex.server.IgGameCenterModels.HandlerResponse;
 import com.xlythe.hex.server.IgGameCenterModels.Member;
+import com.xlythe.hex.server.IgGameCenterModels.GameOptions;
 import com.xlythe.hex.server.IgGameCenterModels.UserSession;
 import com.xlythe.hex.server.IgGameCenterProtocol;
 import com.xlythe.hex.view.BoardView;
 
 import javax.net.ssl.SSLException;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,6 +49,8 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
     private LinearLayout layout;
     private TextView status;
     private BoardView board;
+    private LinearLayout waitingActions;
+    private Button ready;
     private Game game;
     private final Runnable poll = () -> request(() -> update(client.refresh(room, user, eventId)));
 
@@ -86,18 +94,33 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
                 password.setText("");
                 screen();
                 status.setText(text(R.string.signed_in_as, user.name));
-                LegacyActivity.addButton(layout, text(R.string.find_game), () -> enter(false));
-                LegacyActivity.addButton(layout, text(R.string.create_game), () -> enter(true));
+                LegacyActivity.addButton(layout, text(R.string.find_game), () -> enter(false, false, null));
+                LegacyActivity.addButton(layout, text(R.string.create_game), () -> enter(true, false, null));
+                LegacyActivity.addButton(layout, text(R.string.private_room), () -> enter(true, true, null));
+                LegacyActivity.addButton(layout, text(R.string.join_code), this::joinCode);
             };
         });
     }
 
-    private void enter(boolean create) {
+    private void joinCode() {
+        EditText code = new EditText(this);
+        code.setSingleLine();
+        new AlertDialog.Builder(this).setTitle(text(R.string.join_code)).setView(code)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok, (d,w) -> {
+                    BoardRef board = BoardRef.fromJoinCode(code.getText().toString());
+                    if (board != null) enter(false, true, board);
+                    else status.setText(text(R.string.invalid_code));
+                }).show();
+    }
+
+    private void enter(boolean create, boolean hidden, BoardRef invite) {
         request(() -> {
-            BoardRef next = create ? client.createBoard(user, "1") : client.joinRandomBoard(user, null);
+            BoardRef next = invite != null ? invite : create ? client.createBoard(user, "1", hidden) : client.joinRandomBoard(user, null);
             HandlerResponse initial = client.handle(next, user, 0, null, null);
-            HandlerResponse start = "INIT".equals(initial.status)
-                    ? client.command(next, user, 0, "START") : initial;
+            boolean firstTaken = false;
+            for (Member player : initial.players) if ("1".equals(player.place)) firstTaken = true;
+            HandlerResponse seated = "0".equals(initial.localPlace)
+                    ? client.command(next, user, initial.latestEventId(0), "PLACE", "place", firstTaken ? "2" : "1") : initial;
             return () -> {
                 room = next;
                 screen();
@@ -108,9 +131,65 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
                 LegacyActivity.addButton(controls, text(R.string.exit), this::onBackPressed);
                 LegacyActivity.addButton(controls, text(R.string.swap_action), () -> sendMove("SWAP"));
                 LegacyActivity.addButton(controls, text(R.string.chat), this::chat);
-                render(start);
+                waitingActions = new LinearLayout(this);
+                layout.addView(waitingActions);
+                ready = new Button(this);
+                waitingActions.addView(ready);
+                ready.setOnClickListener(v -> request(() -> update(isReady()
+                        ? client.command(room, user, eventId, "PLACE", "place", position.localPlace)
+                        : signalReady())));
+                LegacyActivity.addButton(waitingActions, text(R.string.rules), this::chooseRule);
+                LegacyActivity.addButton(waitingActions, text(R.string.room_color), this::pickColor);
+                render(initial);
+                if (seated != initial) render(seated);
             };
         });
+    }
+
+    private void chooseRule() {
+        if (position == null || position.options == null) return;
+        String[] labels = {text(R.string.board_size), text(R.string.room_time), text(R.string.room_inc), text(R.string.room_rated)};
+        new AlertDialog.Builder(this).setTitle(text(R.string.rules)).setItems(labels, (dialog, selected) -> {
+            if (selected == 0) {
+                    String[] sizes = new String[17];
+                    for (int i = 0; i < sizes.length; i++) sizes[i] = Integer.toString(i + 3);
+                    new AlertDialog.Builder(this).setTitle(text(R.string.board_size)).setItems(sizes,
+                            (d,w) -> setRule("boardSize", sizes[w])).show();
+            } else if (selected == 3) {
+                setRule("scored", position.options.scored ? "0" : "1");
+            } else {
+                EditText amount = new EditText(this);
+                amount.setInputType(InputType.TYPE_CLASS_NUMBER);
+                amount.setText(text(R.string.room_seconds_value, selected == 1 ? position.options.timerTotalSeconds : position.options.timerIncrementSeconds));
+                new AlertDialog.Builder(this).setTitle(labels[selected]).setView(amount)
+                        .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok,
+                                (d,w) -> setRule(selected == 1 ? "timerTotal" : "timerInc", amount.getText().toString())).show();
+            }
+        }).show();
+    }
+
+    private HandlerResponse signalReady() throws Exception {
+        String revision = position.options == null ? "" : position.options.rulesRevision;
+        return revision == null || revision.length() == 0 ? client.command(room, user, eventId, "START")
+                : client.command(room, user, eventId, "START", "rulesRevision", revision);
+    }
+
+    private boolean isReady() {
+        for (Member player : position.players) if (player.uid.equals(user.uid)) return "OFFERSTART".equals(player.status);
+        return false;
+    }
+
+    private void setRule(String key, String value) {
+        request(() -> update(client.command(room, user, eventId, "SETUP", key, value)));
+    }
+
+    private void pickColor() {
+        if (position.options == null) return;
+        String reserved = position.options.seatColor("1".equals(position.localPlace) ? 2 : 1);
+        List<String> colors = new ArrayList<>(GameOptions.COLORS);
+        colors.remove(reserved);
+        new AlertDialog.Builder(this).setTitle(text(R.string.room_color)).setItems(colors.toArray(new String[0]),
+                (d,w) -> setRule("color", colors.get(w))).show();
     }
 
     private void screen() {
@@ -138,6 +217,12 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
             board.setGame(game);
             board.setOnCellClickListener((x, y) -> sendMove(IgGameCenterProtocol.encodeMove(new Point(x, y), size)));
         }
+        if (response.options != null) {
+            game.getPlayer1().setColor(Color.parseColor(response.options.seatColor(1)));
+            game.getPlayer2().setColor(Color.parseColor(response.options.seatColor(2)));
+        }
+        waitingActions.setVisibility("INIT".equals(response.status) ? View.VISIBLE : View.GONE);
+        ready.setText(text(isReady() ? R.string.unready : R.string.ready));
         for (int i = 0; i < cells.length(); i++)
             game.gamePieces[i / size][i % size].setTeam((byte) (cells.charAt(i) - '0'), game);
         for (Member member : response.players) {
@@ -145,9 +230,10 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
             if ("2".equals(member.place)) game.getPlayer2().setName(member.name);
         }
         for (Event event : response.events) {
-            if (event.eid <= eventId || !"MSG".equals(event.type)) continue;
+            if (event.eid <= eventId || (!"MSG".equals(event.type) && !"OPTIONS".equals(event.type))) continue;
             String sender = event.uid;
             for (Member member : response.players) if (member.uid.equals(event.uid)) sender = member.name;
+            if ("OPTIONS".equals(event.type)) sender = text(R.string.rules);
             messages.append(sender).append(": ").append(event.data).append('\n');
             while (messages.length() > 16384) messages.delete(0, messages.indexOf("\n") + 1);
         }
@@ -158,7 +244,7 @@ public final class LegacyOnlineActivity extends LegacyTextActivity {
         } else if ("ACTIVE".equals(response.status)) {
             status.setText(response.localActive ? text(R.string.your_turn) : text(R.string.opponents_turn));
         } else {
-            status.setText(text(R.string.waiting));
+            status.setText(text(R.string.waiting_with_code, room.joinCode()));
         }
         board.invalidate();
     }

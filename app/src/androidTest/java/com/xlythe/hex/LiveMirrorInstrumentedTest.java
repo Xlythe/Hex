@@ -100,7 +100,10 @@ public final class LiveMirrorInstrumentedTest {
         client.handle(board, user, 0, null, null);
         client.command(board, user, 0, "PLACE", "place", "2");
         try {
-            client.command(board, user, 0, "START");
+            HandlerResponse colors = client.command(board, user, 0, "SETUP", "color", "#22c55e");
+            assertEquals("#eab308", colors.options.seatColor(1));
+            assertEquals("#22c55e", colors.options.seatColor(2));
+            client.command(board, user, 0, "START", "rulesRevision", colors.options.rulesRevision);
             assertTrue(await(() -> client.refresh(board, user, 0).board.charAt(0) == '1', 45000));
             client.command(board, user, 0, "MOVE", "move", "B1");
             client.command(board, user, 0, "MSG", "message", "Hello from Android");

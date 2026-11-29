@@ -5,16 +5,20 @@ import static org.junit.Assert.assertTrue;
 
 import com.xlythe.hex.view.WheelAnimation;
 import android.content.Context;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
 import androidx.test.annotation.UiThreadTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.hex.core.Point;
 import com.xlythe.hex.view.HexagonLayout;
 
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -48,8 +52,12 @@ public class WheelGestureInstrumentedTest {
         return result;
     }
 
-    private float rotation() throws Exception {
-        return field("mRotation").getFloat(wheel);
+    private float rotation() {
+        try {
+            return field("mRotation").getFloat(wheel);
+        } catch (Exception failure) {
+            throw new AssertionError(failure);
+        }
     }
 
     private void send(int action, long time, float x, float y) {
@@ -89,22 +97,52 @@ public class WheelGestureInstrumentedTest {
 
     @Test @UiThreadTest
     public void flickTravelsFartherThanADragReleasedAfterAPause() throws Exception {
-        float slow = quarterTurn(150);
-        float fast = quarterTurn(0);
+        float slow = quarterTurn(150, 1);
+        float fast = quarterTurn(0, 1);
+        float reverse = quarterTurn(0, -1);
         assertEquals(0f, slow % 60, .01f);
         assertEquals(0f, fast % 60, .01f);
         assertTrue(slow >= 60 && slow <= 120);
-        assertTrue(fast > slow);
+        assertTrue(fast > 90 + 360);
+        assertEquals(-fast, reverse, .01f);
         assertEquals(0, clicks);
     }
 
-    private float quarterTurn(int pause) throws Exception {
-        wheel.setInitialRotation(0);
-        send(MotionEvent.ACTION_DOWN, 1000, 0, -130);
-        send(MotionEvent.ACTION_MOVE, 1032, 92, -92);
-        send(MotionEvent.ACTION_MOVE, 1064, 130, 0);
-        send(MotionEvent.ACTION_UP, 1064 + pause, 130, 0);
+    @Test
+    public void fastFlingStillMovesAfterASecondAndCanBeCaught() {
+        float scale = Settings.Global.getFloat(wheel.getContext().getContentResolver(),
+                Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        Assume.assumeTrue("Timed gesture requires animations at normal speed", scale == 1f);
+        float[] angles = new float[3];
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> startQuarterTurn(0, 1));
+        SystemClock.sleep(1000);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> angles[0] = rotation());
+        SystemClock.sleep(200);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            angles[1] = rotation();
+            send(MotionEvent.ACTION_DOWN, 2500, 0, 0);
+        });
+        SystemClock.sleep(150);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            angles[2] = rotation();
+            send(MotionEvent.ACTION_CANCEL, 2650, 0, 0);
+        });
+        assertTrue(angles[1] - angles[0] > 10);
+        assertEquals(angles[1], angles[2], .01f);
+        assertEquals(0, clicks);
+    }
+
+    private float quarterTurn(int pause, int direction) throws Exception {
+        startQuarterTurn(pause, direction);
         ((WheelAnimation) field("mAnimator").get(wheel)).end();
         return rotation();
+    }
+
+    private void startQuarterTurn(int pause, int direction) {
+        wheel.setInitialRotation(0);
+        send(MotionEvent.ACTION_DOWN, 1000, 0, -130);
+        send(MotionEvent.ACTION_MOVE, 1032, direction * 92, -92);
+        send(MotionEvent.ACTION_MOVE, 1064, direction * 130, 0);
+        send(MotionEvent.ACTION_UP, 1064 + pause, direction * 130, 0);
     }
 }

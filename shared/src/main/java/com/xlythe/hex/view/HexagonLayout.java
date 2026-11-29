@@ -35,6 +35,11 @@ import androidx.annotation.StringRes;
  * @author Will Harmon
  **/
 public class HexagonLayout extends View implements OnTouchListener {
+    // Degrees per second and degrees per second squared, shared with the web wheel.
+    private static final float MAX_FLING_SPEED = 1080f;
+    private static final float FLING_DECELERATION = 320f;
+    private static final float MIN_FLING_SPEED = 150f;
+
     // Rotation variables
     private boolean mAllowRotation;
     private float mRotation;
@@ -512,8 +517,9 @@ public class HexagonLayout extends View implements OnTouchListener {
                     float delta = (float) Math.toDegrees(Math.atan2(mLastX * y - mLastY * x, mLastX * x + mLastY * y));
                     mRotation += delta;
                     if (elapsed > 0) {
-                        float speed = Math.max(-720f, Math.min(720f, delta * 1000f / elapsed));
-                        mAngularVelocity += (speed - mAngularVelocity) * (1f - (float) Math.exp(-elapsed / 45f));
+                        float speed = Math.max(-MAX_FLING_SPEED, Math.min(MAX_FLING_SPEED, delta * 1000f / elapsed));
+                        mAngularVelocity = mAngularVelocity == 0 ? speed
+                                : speed + (mAngularVelocity - speed) * (float) Math.exp(-elapsed / 32f);
                     }
                 } else {
                     mAngularVelocity = 0;
@@ -526,7 +532,8 @@ public class HexagonLayout extends View implements OnTouchListener {
                 if (!mDragging && mPressIndex >= 0 && mButtons[mPressIndex].isPressed()) performClick();
                 releasePress();
                 mTracking = false;
-                spin(mDragging && event.getEventTime() - mLastTouchTime <= 80 ? mAngularVelocity : 0);
+                long age = event.getEventTime() - mLastTouchTime;
+                spin(mDragging ? mAngularVelocity * Math.max(0f, Math.min(1f, (120 - age) / 88f)) : 0);
             }
         }
         invalidate();
@@ -551,30 +558,17 @@ public class HexagonLayout extends View implements OnTouchListener {
     }
 
     private void spin(float speed) {
-        spinExactly(speed * Math.abs(speed) / 1800f);
+        boolean fling = Math.abs(speed) >= MIN_FLING_SPEED;
+        float travel = fling ? speed * Math.abs(speed) / (2f * FLING_DECELERATION) : 0;
+        float destination = Math.round((mRotation + travel) / 60f) * 60f;
+        // The quadratic ease-out starts at twice the average speed and ends at rest.
+        long duration = fling ? Math.round(2000f * Math.abs((destination - mRotation) / speed)) : 220;
+        animateTo(destination, duration);
     }
 
-    private void spinExactly(final float rotation) {
-        if (getWidth() == 0) {
-            getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override
-                public void onGlobalLayout() {
-                    getViewTreeObserver().removeGlobalOnLayoutListener(this);
-                    spinExactly(rotation);
-                }
-            });
-            return;
-        }
-
-        if (mAnimator != null) {
-            mAnimator.cancel();
-        }
-
-        final float initialRotation = mRotation;
-
-        float targetRotation = Math.round((initialRotation + rotation) / 60f) * 60f;
-        long duration = Math.max(180, Math.min(800, (long) (Math.sqrt(2 * Math.abs(targetRotation - initialRotation) / 900f) * 1000)));
-        mAnimator = WheelAnimation.start(this, initialRotation, targetRotation, duration, value -> {
+    private void animateTo(float destination, long duration) {
+        if (mAnimator != null) mAnimator.cancel();
+        mAnimator = WheelAnimation.start(this, mRotation, destination, duration, value -> {
             mRotation = value;
             invalidate();
         });
@@ -620,8 +614,20 @@ public class HexagonLayout extends View implements OnTouchListener {
         mTopMargin = margin;
     }
 
-    public void setInitialSpin(float spin) {
-        spinExactly(spin);
+    public void setInitialSpin(final float spin) {
+        if (getWidth() == 0) {
+            getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    getViewTreeObserver().removeGlobalOnLayoutListener(this);
+                    setInitialSpin(spin);
+                }
+            });
+            return;
+        }
+        float destination = Math.round((mRotation + spin) / 60f) * 60f;
+        long duration = Math.max(180, Math.min(800,
+                (long) (Math.sqrt(2 * Math.abs(destination - mRotation) / 900f) * 1000)));
+        animateTo(destination, duration);
     }
 
     public void setInitialRotation(float initialRotation) {

@@ -9,7 +9,7 @@
 
     <LinearLayout
         android:id="@+id/game_actions"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="10dp"
         android:layout_alignParentBottom="true" >
@@ -46,19 +46,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             style="?android:attr/borderlessButtonStyle" />
-
-        <Button
-            android:id="@+id/chat"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:drawableTop="@drawable/ic_chat"
-            android:padding="5dp"
-            android:text="@string/game_chat_button"
-            android:textColor="@color/white"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
     </LinearLayout>
 
+    <include layout="@layout/view_board_chat" />
 </com.xlythe.hex.view.GameBoardLayout>

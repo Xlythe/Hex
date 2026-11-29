@@ -12,6 +12,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -40,6 +41,7 @@ import com.xlythe.hex.view.GameBoardLayout;
 
 import java.io.IOException;
 import java.io.Serializable;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -74,7 +76,6 @@ public class GameFragment extends HexFragment {
     private Button exit;
     private Button newGame;
     private Button undo;
-    private Button chat;
     private final Runnable chatObserver = this::updateChatButton;
 
     /**
@@ -232,9 +233,8 @@ public class GameFragment extends HexFragment {
         newGame.setOnClickListener(v -> newGame());
         undo = view.findViewById(R.id.undo);
         undo.setOnClickListener(v -> undo());
-        chat = view.findViewById(R.id.chat);
         ((GameBoardLayout) view).setOnline(isNetGame());
-        chat.setOnClickListener(v -> {
+        view.findViewById(R.id.chat).setOnClickListener(v -> {
             getMainActivity().markChatRead();
             new GameChatDialogFragment().show(
                     getParentFragmentManager(), GameChatDialogFragment.TAG);
@@ -271,11 +271,18 @@ public class GameFragment extends HexFragment {
     }
 
     private void updateChatButton() {
-        if (chat == null || !isAdded()) return;
+        View view = getView();
+        if (view == null) return;
+        View chat = view.findViewById(R.id.chat);
         int unread = getMainActivity().getGameChatStore().unreadCount();
-        chat.setText(unread == 0
-                ? getString(R.string.game_chat_button)
+        chat.setContentDescription(unread == 0 ? getString(R.string.game_chat_button)
                 : getString(R.string.game_chat_unread, unread));
+        TextView badge = view.findViewById(R.id.chat_badge);
+        badge.setVisibility(unread == 0 ? View.GONE : View.VISIBLE);
+        if (unread > 0) {
+            badge.setText(unread > 99 ? getString(R.string.game_chat_badge_overflow, 99)
+                    : NumberFormat.getIntegerInstance().format(unread));
+        }
     }
 
     private void recordCompletedGame(PlayingEntity winner) {

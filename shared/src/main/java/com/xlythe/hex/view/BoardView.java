@@ -48,6 +48,8 @@ public class BoardView extends View {
     private float mPieceLightBorder;
 
     private float mTextMargin;
+    private int topRightControlWidth;
+    private int topRightControlHeight;
     private String mTitleText;
     private String mActionText;
     private String mTimerText;
@@ -180,6 +182,13 @@ public class BoardView extends View {
         invalidate();
     }
 
+    void setTopRightControlSize(int width, int height) {
+        if (topRightControlWidth == width && topRightControlHeight == height) return;
+        topRightControlWidth = width;
+        topRightControlHeight = height;
+        invalidate();
+    }
+
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         if (mGame == null) return;
@@ -203,6 +212,15 @@ public class BoardView extends View {
                 int textLength = (int) Math.max(mTextPaint.measureText(titleText), mLargeTextPaint.measureText(mActionText));
                 float posX = player.getTeam() == 1 ? mTextMargin + textLength : getWidth() - mTextMargin;
                 float posY = player.getTeam() == 1 ? getHeight() / 2f : mTextMargin + mTextPaint.getTextSize();
+                if (player.getTeam() == 2 && topRightControlHeight > 0) {
+                    // On short timed boards keep the turn label beside Chat so the clock stays clear.
+                    float below = topRightControlHeight + mTextMargin / 2f + mTextPaint.getTextSize();
+                    if (!mGame.hasTimer() || below + mLargeTextPaint.getTextSize() < getHeight() / 2f - mTextPaint.getTextSize()) {
+                        posY = below;
+                    } else {
+                        posX -= topRightControlWidth;
+                    }
+                }
                 canvas.drawText(titleText, posX - mTextPaint.measureText(titleText), posY, mTextPaint);
                 canvas.drawText(mActionText, posX - mLargeTextPaint.measureText(mActionText), posY + mLargeTextPaint.getTextSize(), mLargeTextPaint);
             }
@@ -219,7 +237,7 @@ public class BoardView extends View {
                 float p1PosX = mTextMargin + p1TextLength;
                 float p1PosY = getHeight() / 2f;
                 float p2PosX = getWidth() - mTextMargin;
-                float p2PosY = mTextMargin + mTextPaint.getTextSize();
+                float p2PosY = Math.max(mTextMargin, topRightControlHeight + mTextMargin / 2f) + mTextPaint.getTextSize();
                 canvas.drawText(p1TitleText, p1PosX - mTextPaint.measureText(p1TitleText), p1PosY, mTextPaint);
                 canvas.drawText(p2TitleText, p2PosX - mTextPaint.measureText(p2TitleText), p2PosY, mTextPaint);
             }

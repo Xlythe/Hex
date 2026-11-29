@@ -228,8 +228,33 @@ public class ScreenshotTest {
     public void onlineBoardLeavesRoomForChat() {
         GameBoardLayout layout = gameBoard(true);
         snapshot(layout);
-        assertTrue(layout.findViewById(R.id.board).getHeight() > 0);
-        assertTrue(layout.findViewById(R.id.board).getBottom() <= layout.findViewById(R.id.game_actions).getTop());
+        BoardView board = layout.findViewById(R.id.board);
+        assertTrue(board.getHeight() > 0);
+        assertEquals(layout.getHeight(), board.getHeight());
+        assertEquals(layout.getWidth(), board.getWidth());
+        View corner = layout.findViewById(R.id.chat_corner);
+        float density = layout.getResources().getDisplayMetrics().density;
+        assertEquals(Math.round(48 * density), corner.getWidth());
+        assertEquals(corner.getWidth(), corner.getHeight());
+        assertEquals(Math.round(6 * density), layout.getWidth() - corner.getRight());
+        assertEquals(Math.round(6 * density), corner.getTop());
+
+        // Probe the board directly, bypassing the overlaid button, to catch cells it could hide.
+        int[] hits = {0};
+        board.setOnCellClickListener((row, column) -> hits[0]++);
+        tapBoard(board, board.getWidth() / 2, board.getHeight() / 2);
+        assertEquals(1, hits[0]);
+        for (int x = corner.getLeft(); x < corner.getRight(); x += 4) {
+            for (int y = corner.getTop(); y < corner.getBottom(); y += 4) {
+                tapBoard(board, x, y);
+            }
+        }
+        assertEquals(1, hits[0]);
+    }
+
+    private void tapBoard(BoardView board, int x, int y) {
+        dispatch(board, 0, 0, MotionEvent.ACTION_DOWN, x, y);
+        dispatch(board, 0, 16, MotionEvent.ACTION_UP, x, y);
     }
 
     @Test

@@ -9,6 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.DragEvent;
+import android.view.DragAndDropPermissions;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -64,15 +66,26 @@ public class HistoryFragment extends HexFragment {
     }
 
     private void importReplay(Uri uri) {
+        importReplay(uri, false, null);
+    }
+
+    private void importReplay(Uri uri, boolean play, @Nullable DragAndDropPermissions permissions) {
         if (uri == null) return;
         Context context = requireContext().getApplicationContext();
         AppExecutors.io().execute(() -> {
             try (InputStream input = context.getContentResolver().openInputStream(uri)) {
                 String replay = ReplayDocument.read(input);
-                FileUtil.autoSaveGame(context, UUID.randomUUID().toString(), replay);
-                mainHandler.post(() -> { if (getView() != null) bindFiles(getView()); });
+                String name = UUID.randomUUID().toString();
+                FileUtil.autoSaveGame(context, name, replay);
+                mainHandler.post(() -> {
+                    if (getView() == null) return;
+                    if (play) showReplay(replay);
+                    else bindFiles(getView());
+                });
             } catch (IOException | RuntimeException error) {
                 reportFileError(error);
+            } finally {
+                if (permissions != null) permissions.release();
             }
         });
     }
@@ -119,6 +132,16 @@ public class HistoryFragment extends HexFragment {
         View.OnClickListener importClick = v -> openDocument.launch(new String[]{"*/*"});
         view.findViewById(R.id.import_replay).setOnClickListener(importClick);
         view.findViewById(R.id.import_first_replay).setOnClickListener(importClick);
+        view.setOnDragListener((target, event) -> {
+            if (event.getAction() == DragEvent.ACTION_DRAG_STARTED)
+                return event.getClipDescription() != null;
+            if (event.getAction() != DragEvent.ACTION_DROP) return true;
+            if (event.getClipData() == null || event.getClipData().getItemCount() != 1) return false;
+            Uri uri = event.getClipData().getItemAt(0).getUri();
+            if (uri == null || !"content".equals(uri.getScheme())) return false;
+            importReplay(uri, true, requireActivity().requestDragAndDropPermissions(event));
+            return true;
+        });
         bindFiles(view);
         return view;
     }
@@ -251,6 +274,16 @@ public class HistoryFragment extends HexFragment {
         }
     }
 
+    private void showReplay(String replay) {
+        Bundle arguments = new Bundle();
+        arguments.putString(GameFragment.GAME, replay);
+        arguments.putBoolean(GameFragment.REPLAY, true);
+
+        GameFragment gameFragment = new GameFragment();
+        gameFragment.setArguments(arguments);
+        swapFragment(gameFragment);
+    }
+
     private void openFile(String fileName) {
         Context applicationContext = requireContext().getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -258,13 +291,7 @@ public class HistoryFragment extends HexFragment {
                 String replay = FileUtil.loadGameAsString(applicationContext, fileName);
                 mainHandler.post(() -> {
                     if (!isAdded()) return;
-                    Bundle arguments = new Bundle();
-                    arguments.putString(GameFragment.GAME, replay);
-                    arguments.putBoolean(GameFragment.REPLAY, true);
-
-                    GameFragment gameFragment = new GameFragment();
-                    gameFragment.setArguments(arguments);
-                    swapFragment(gameFragment);
+                    showReplay(replay);
                 });
             } catch (IOException error) {
                 Log.w(TAG, "Could not open replay " + fileName, error);

@@ -1,6 +1,10 @@
 package com.xlythe.hex;
 
 import android.Manifest;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -22,6 +26,9 @@ import com.hex.core.Timer;
 import com.xlythe.hex.compat.Game;
 import com.xlythe.hex.compat.GameOptions;
 import com.xlythe.hex.server.GameChatStore;
+import com.xlythe.hex.server.IgGameCenterModels;
+import com.xlythe.hex.server.IgGameCenterModels.Event;
+import com.xlythe.hex.view.GameChatView;
 import com.xlythe.hex.server.IgGameCenterClient;
 import com.xlythe.hex.server.IgGameCenterModels.BoardRef;
 import com.xlythe.hex.server.IgGameCenterModels.HandlerResponse;
@@ -43,6 +50,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -62,7 +70,11 @@ public abstract class NetActivity extends BaseGameActivity {
     private IgGameCenterClient serverClient;
     private ServerCredentialStore credentialStore;
     private ScheduledFuture<?> roomPoll;
-    private Dialog waitingDialog;
+    private RoomDialogs waitingDialog;
+    private Dialog waitingChatDialog;
+    private HandlerResponse waitingState;
+    private TextView waitingSummary;
+
     private BoardRef waitingBoard;
     private UserSession waitingUser;
     private long waitingEventId;
@@ -133,15 +145,18 @@ public abstract class NetActivity extends BaseGameActivity {
         authenticate(user -> runBusy("Finding a game…", () -> {
             BoardRef board = serverClient.joinRandomBoard(user, null);
             HandlerResponse response = serverClient.handle(board, user, 0, null, null);
-            prepareRoom(board, user, response, false);
+            prepareRoom(board, user, response);
         }));
     }
 
-    /** The former invite action now creates a discoverable server room. */
     @Override
     public void inviteFriends() {
+        createRoom(true);
+    }
+
+    private void createRoom(boolean hidden) {
         authenticate(user -> runBusy("Creating game…", () -> {
-            BoardRef board = serverClient.createBoard(user, "1");
+            BoardRef board = serverClient.createBoard(user, "1", hidden);
             HandlerResponse response = serverClient.handle(board, user, 0, null, null);
 
             LinkedHashMap<String, String> setup = new LinkedHashMap<>();
@@ -149,13 +164,14 @@ public abstract class NetActivity extends BaseGameActivity {
             setup.put("timerTotal", Integer.toString(Settings.getTimeAmount(this) * 60));
             setup.put("timerInc", "0");
             setup.put("scored", "0");
+            setup.put("private", hidden ? "1" : "0");
             response = serverClient.handle(
                     board,
                     user,
                     response.latestEventId(0),
                     "SETUP",
                     setup);
-            prepareRoom(board, user, response, true);
+            prepareRoom(board, user, response);
         }));
     }
 
@@ -230,22 +246,35 @@ public abstract class NetActivity extends BaseGameActivity {
     private void showLobby(UserSession user, List<LobbyBoard> boards) {
         if (destroyed) return;
         new OpenGamesDialog(this, boards, board -> joinLobbyBoard(user, board),
-                this::inviteFriends, this::signOutServerAccount).show();
+                () -> createRoom(false), () -> joinByCode(user), this::signOutServerAccount).show();
+    }
+
+    private void joinByCode(UserSession user) {
+        RoomDialogs.join(this, input -> {
+            BoardRef board = BoardRef.fromJoinCode(input);
+            if (board == null) {
+                toast(getString(R.string.room_invalid));
+                return;
+            }
+            enterRoom(user, board);
+        }).show();
     }
 
     private void joinLobbyBoard(UserSession user, LobbyBoard lobbyBoard) {
+        enterRoom(user, new BoardRef(lobbyBoard.sid, lobbyBoard.server));
+    }
+
+    private void enterRoom(UserSession user, BoardRef board) {
         runBusy("Joining game…", () -> {
-            BoardRef board = new BoardRef(lobbyBoard.sid, lobbyBoard.server);
             HandlerResponse response = serverClient.handle(board, user, 0, null, null);
-            prepareRoom(board, user, response, false);
+            prepareRoom(board, user, response);
         });
     }
 
     private void prepareRoom(
             BoardRef board,
             UserSession user,
-            HandlerResponse initial,
-            boolean created) throws Exception {
+            HandlerResponse initial) throws Exception {
         HandlerResponse response = initial;
         long eventId = response.latestEventId(0);
         if ("0".equals(response.localPlace) || response.localPlace.isEmpty()) {
@@ -254,48 +283,155 @@ public abstract class NetActivity extends BaseGameActivity {
             response = serverClient.command(board, user, eventId, "PLACE", "place", place);
             eventId = response.latestEventId(eventId);
         }
-        response = serverClient.command(board, user, eventId, "START");
-        eventId = response.latestEventId(eventId);
-
-        waitingBoard = board;
-        waitingUser = user;
-        waitingEventId = eventId;
-        HandlerResponse current = response;
+        HandlerResponse seated = response;
         mainHandler.post(() -> {
-            showWaiting(created ? "Game " + board.sid + " is ready to join." : "Waiting for opponent…");
-            if ("ACTIVE".equalsIgnoreCase(current.status)) launchGame(board, user, current);
-            else scheduleRoomPoll();
+            if (destroyed) return;
+            cancelWaiting(false);
+            waitingBoard = board;
+            waitingUser = user;
+            waitingEventId = 0;
+            gameChatStore.clear();
+            showWaiting(board, seated.options != null && seated.options.hidden);
+            applyWaitingResponse(board, user, initial);
+            if (seated != initial) applyWaitingResponse(board, user, seated);
+            scheduleRoomPoll();
         });
     }
 
-    private void showWaiting(String message) {
-        if (destroyed) return;
-        if (waitingDialog != null) waitingDialog.dismiss();
-        waitingDialog = new AlertDialog.Builder(this)
-                .setTitle("Online Hex")
-                .setMessage(message + "\n\nChecks occur at most once every 15 seconds.")
-                .setNegativeButton("Cancel", (dialog, which) -> cancelWaiting(true))
-                .setCancelable(false)
-                .create();
+    private void showWaiting(BoardRef board, boolean hidden) {
+        waitingDialog = RoomDialogs.waiting(this, hidden, board.joinCode(), this::editWaitingRules,
+                this::pickWaitingColor, this::openWaitingChat, () -> cancelWaiting(true));
         waitingDialog.show();
+        waitingSummary = waitingDialog.findViewById(R.id.room_summary);
+        waitingDialog.readyButton().setOnClickListener(v -> {
+            Member me = member(waitingState.players, waitingUser.uid);
+            if (me == null) return;
+            if ("OFFERSTART".equals(me.status)) waitingCommand("PLACE", Collections.singletonMap("place", me.place));
+            else {
+                String revision = waitingState.options == null ? "" : waitingState.options.rulesRevision;
+                waitingCommand("START", revision == null || revision.isEmpty() ? Collections.emptyMap()
+                        : Collections.singletonMap("rulesRevision", revision));
+            }
+        });
+    }
+
+    private void openWaitingChat() {
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.drawer_game_chat);
+        GameChatView chat = dialog.findViewById(R.id.chat_drawer);
+        chat.setMessages(gameChatStore.snapshot());
+        chat.setOnSendListener(message -> waitingCommand("MSG", Collections.singletonMap("message", message)));
+
+        chat.findViewById(R.id.chat_close).setOnClickListener(v -> dialog.dismiss());
+        waitingChatDialog = dialog;
+        dialog.setOnDismissListener(d -> { if (waitingChatDialog == dialog) waitingChatDialog = null; });
+        dialog.show();
+        dialog.getWindow().setGravity(Gravity.END);
+        int width = Math.round(352 * getResources().getDisplayMetrics().density);
+        dialog.getWindow().setLayout(Math.min(width, getWindow().getDecorView().getWidth()), ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private void pickWaitingColor() {
+        if (waitingState == null || waitingState.options == null) return;
+        String reserved = waitingState.opponentColor();
+        List<String> colors = IgGameCenterModels.GameOptions.COLORS;
+        String[] names = getResources().getStringArray(R.array.room_color_names);
+        List<String> available = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < colors.size(); i++) {
+            if (colors.get(i).equals(reserved)) continue;
+            available.add(colors.get(i));
+            labels.add(names[i]);
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.room_color).setItems(labels.toArray(new String[0]),
+                (dialog, which) -> waitingCommand("SETUP", Collections.singletonMap("color", available.get(which)))).show();
+    }
+
+    private void editWaitingRules() {
+        if (waitingState == null || waitingState.options == null) return;
+        BoardRef board = waitingBoard;
+        IgGameCenterModels.GameOptions options = waitingState.options;
+        RoomDialogs.rules(this, options.boardSize, options.timerTotalSeconds,
+                options.timerIncrementSeconds, options.scored, (size, clock, increment, rated) -> {
+                    if (waitingBoard != board) return;
+                    LinkedHashMap<String,String> changes = new LinkedHashMap<>();
+                    if (!size.equals(Long.toString(options.boardSize))) changes.put("boardSize", size);
+                    if (!clock.equals(Long.toString(options.timerTotalSeconds))) changes.put("timerTotal", clock);
+                    if (!increment.equals(Long.toString(options.timerIncrementSeconds))) changes.put("timerInc", increment);
+                    if (rated != options.scored) changes.put("scored", rated ? "1" : "0");
+                    if (!changes.isEmpty()) waitingCommand("SETUP", changes);
+                }).show();
+    }
+
+    private void waitingCommand(String command, Map<String, String> params) {
+        BoardRef board = waitingBoard;
+        UserSession user = waitingUser;
+        long cursor = waitingEventId;
+        if (board == null || user == null) return;
+        runBusy("", () -> {
+            HandlerResponse response = serverClient.handle(board, user, cursor, command, params);
+            mainHandler.post(() -> applyWaitingResponse(board, user, response));
+        });
+    }
+
+    private void applyWaitingResponse(BoardRef board, UserSession user, HandlerResponse response) {
+        if (waitingBoard != board || destroyed) return;
+        waitingEventId = response.latestEventId(waitingEventId);
+        waitingState = response;
+        if ("FINISHED".equalsIgnoreCase(response.status)) {
+            cancelWaiting(false);
+            toast(getString(R.string.room_ended));
+            return;
+        }
+        for (Event event : response.events) {
+            boolean system = "OPTIONS".equals(event.type);
+            if (!system && !"MSG".equals(event.type) || event.data.isEmpty()) continue;
+            Member sender = member(response.players, event.uid);
+            gameChatStore.receive("event:" + event.eid, system ? getString(R.string.room_rules)
+                    : sender == null ? event.uid : sender.name, event.data, event.stamp * 1000L,
+                    !system && event.uid.equals(user.uid));
+        }
+        if ("ACTIVE".equalsIgnoreCase(response.status)) {
+            gameChatStore.markRead();
+            launchGame(board, user, response);
+            return;
+        }
+        if (waitingChatDialog != null) {
+            GameChatView chat = waitingChatDialog.findViewById(R.id.chat_drawer);
+            chat.setMessages(gameChatStore.snapshot());
+        }
+        StringBuilder summary = new StringBuilder();
+        if (response.options != null) summary.append(response.options.boardSize).append(" × ").append(response.options.boardSize)
+                .append(" · ").append(android.text.format.DateUtils.formatElapsedTime(response.options.timerTotalSeconds)).append(" + ").append(android.text.format.DateUtils.formatElapsedTime(response.options.timerIncrementSeconds));
+        String[] colorNames = getResources().getStringArray(R.array.room_color_names);
+        for (Member player : response.players) {
+            summary.append("\n").append(getString(R.string.room_state, player.name,
+                    getString("OFFERSTART".equals(player.status) ? R.string.room_ready : R.string.room_wait)));
+            if (response.options != null && ("1".equals(player.place) || "2".equals(player.place))) {
+                String color = response.options.seatColor(parseTeam(player.place));
+                summary.append(" · ").append(colorNames[IgGameCenterModels.GameOptions.COLORS.indexOf(color)]);
+            }
+        }
+        waitingSummary.setText(summary);
+        Member me = member(response.players, user.uid);
+        waitingDialog.readyButton().setText(me != null && "OFFERSTART".equals(me.status)
+                ? R.string.room_unready : R.string.room_ready);
     }
 
     private void scheduleRoomPoll() {
-        if (destroyed || waitingBoard == null || waitingUser == null) return;
-        if (roomPoll != null) roomPoll.cancel(false);
+        BoardRef board = waitingBoard;
+        UserSession user = waitingUser;
+        long cursor = waitingEventId;
+        if (destroyed || board == null) return;
         roomPoll = serverExecutor.schedule(() -> {
             try {
-                HandlerResponse response =
-                        serverClient.refresh(waitingBoard, waitingUser, waitingEventId);
-                waitingEventId = response.latestEventId(waitingEventId);
-                if ("ACTIVE".equalsIgnoreCase(response.status)) {
-                    mainHandler.post(() -> launchGame(waitingBoard, waitingUser, response));
-                } else {
-                    scheduleRoomPoll();
-                }
+                HandlerResponse response = serverClient.refresh(board, user, cursor);
+                mainHandler.post(() -> {
+                    applyWaitingResponse(board, user, response);
+                    if (waitingBoard == board) scheduleRoomPoll();
+                });
             } catch (Exception e) {
-                mainHandler.post(() -> toast(safeMessage(e)));
-                scheduleRoomPoll();
+                mainHandler.post(() -> { if (waitingBoard == board) scheduleRoomPoll(); });
             }
         }, IgGameCenterProtocol.POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
     }
@@ -316,6 +452,13 @@ public abstract class NetActivity extends BaseGameActivity {
                 ? Settings.getGridSize(this)
                 : response.options.boardSize;
         PlayingEntity localPlayer = new PlayerObject(localTeam);
+        // A host may move between the guest's Ready tap and the next room refresh.
+        // Let the game consume those events instead of advancing its cursor past them.
+        long gameCursor = response.latestEventId(waitingEventId);
+        for (Event event : response.events) {
+            if ("ACTIVE".equals(event.type)) gameCursor = Math.min(gameCursor, event.eid);
+            if ("MOVE".equals(event.type)) gameCursor = Math.min(gameCursor, event.eid - 1);
+        }
         ServerNetworkPlayer remotePlayer = new ServerNetworkPlayer(
                 remoteTeam,
                 serverClient,
@@ -323,7 +466,7 @@ public abstract class NetActivity extends BaseGameActivity {
                 board,
                 remote.uid,
                 boardSize,
-                response.latestEventId(waitingEventId),
+                gameCursor,
                 serverPlayerListener(user, board),
                 serverExecutor);
         activeServerPlayer = remotePlayer;
@@ -339,18 +482,15 @@ public abstract class NetActivity extends BaseGameActivity {
             // The 15-second player poll and periodic background check remain available.
             Log.w("HexOnlineStream", "Live service unavailable", error);
         }
-        gameChatStore.clear();
         localChatName = local.name;
         notifyChatObservers();
 
         localPlayer.setName(local.name);
         remotePlayer.setName(remote.name);
-        localPlayer.setColor(localTeam == 1
-                ? Settings.getPlayer1Color(this)
-                : Settings.getPlayer2Color(this));
-        remotePlayer.setColor(remoteTeam == 1
-                ? Settings.getPlayer1Color(this)
-                : Settings.getPlayer2Color(this));
+        int firstColor = Color.parseColor(response.options == null ? IgGameCenterModels.GameOptions.COLORS.get(0) : response.options.seatColor(1));
+        int secondColor = Color.parseColor(response.options == null ? IgGameCenterModels.GameOptions.COLORS.get(1) : response.options.seatColor(2));
+        localPlayer.setColor(localTeam == 1 ? firstColor : secondColor);
+        remotePlayer.setColor(remoteTeam == 1 ? firstColor : secondColor);
 
         GameOptions.Builder options = new GameOptions.Builder()
                 .setGridSize(boardSize)
@@ -397,7 +537,7 @@ public abstract class NetActivity extends BaseGameActivity {
             }
             @Override
             public void onNetworkError(String message) {
-                mainHandler.post(() -> toast(message));
+                if (!message.isEmpty()) mainHandler.post(() -> toast(message));
             }
 
             @Override
@@ -519,11 +659,13 @@ public abstract class NetActivity extends BaseGameActivity {
     private void joinRematch(UserSession user, BoardRef board) {
         runBusy("Joining rematch…", () -> {
             HandlerResponse response = serverClient.handle(board, user, 0, null, null);
-            prepareRoom(board, user, response, false);
+            prepareRoom(board, user, response);
         });
     }
 
     private void cancelWaiting(boolean leaveBoard) {
+        if (waitingChatDialog != null) waitingChatDialog.dismiss();
+        waitingState = null;
         ScheduledFuture<?> poll = roomPoll;
         roomPoll = null;
         if (poll != null) poll.cancel(true);
@@ -623,7 +765,7 @@ public abstract class NetActivity extends BaseGameActivity {
 
     private void runBusy(String message, NetworkAction action) {
         if (destroyed || serverExecutor.isShutdown()) return;
-        mainHandler.post(() -> toast(message));
+        if (!message.isEmpty()) mainHandler.post(() -> toast(message));
         serverExecutor.execute(() -> {
             try {
                 action.run();

@@ -1,6 +1,7 @@
 package com.xlythe.hex.server;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -43,6 +44,17 @@ public final class IgGameCenterModels {
     public static final class BoardRef {
         public final String sid;
         public final String server;
+
+        public String joinCode() {
+            return server + ":" + sid;
+        }
+
+        public static BoardRef fromJoinCode(String code) {
+            String[] parts = code.trim().split(":", -1);
+            if (parts.length != 2 || !IgGameCenterProtocol.isValidServerName(parts[0])
+                    || !parts[1].matches("[A-Za-z0-9_-]{1,100}")) return null;
+            return new BoardRef(parts[1], parts[0]);
+        }
 
         public BoardRef(String sid, String server) {
             this.sid = sid;
@@ -97,18 +109,39 @@ public final class IgGameCenterModels {
     }
 
     public static final class GameOptions {
+        public static final List<String> COLORS = Collections.unmodifiableList(Arrays.asList(
+                "#cc5c57", "#4ba5e2", "#93b53d", "#e3bd00", "#5f6ec2", "#f48935", "#c56b99"));
+
+        private static final List<String> LEGACY_COLORS = Arrays.asList(
+                "#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#ec4899");
+
+        public String seatColor(int seat) {
+            String selected = seat == 1 ? color1 : color2;
+            int legacyIndex = LEGACY_COLORS.indexOf(selected);
+            if (legacyIndex >= 0) {
+                return COLORS.get(legacyIndex);
+            }
+            return COLORS.contains(selected) ? selected : COLORS.get(seat - 1);
+        }
+
         public final int boardSize;
         public final long timerTotalSeconds;
         public final long timerIncrementSeconds;
         public final boolean scored;
         public final boolean hidden;
+        public final String rulesRevision;
+        public final String color1;
+        public final String color2;
 
         public GameOptions(
                 int boardSize,
                 long timerTotalSeconds,
                 long timerIncrementSeconds,
                 boolean scored,
-                boolean hidden) {
+                boolean hidden, String color1, String color2, String rulesRevision) {
+            this.rulesRevision = rulesRevision;
+            this.color1 = color1;
+            this.color2 = color2;
             this.boardSize = boardSize;
             this.timerTotalSeconds = timerTotalSeconds;
             this.timerIncrementSeconds = timerIncrementSeconds;
@@ -127,6 +160,16 @@ public final class IgGameCenterModels {
         public final List<Event> events;
         public final GameOptions options;
         public final String board;
+
+        public String opponentColor() {
+            String other = "1".equals(localPlace) ? "2" : "1";
+            for (Member member : players) {
+                if (other.equals(member.place) && options != null) {
+                    return options.seatColor("1".equals(other) ? 1 : 2);
+                }
+            }
+            return null;
+        }
 
         public HandlerResponse(
                 String command,

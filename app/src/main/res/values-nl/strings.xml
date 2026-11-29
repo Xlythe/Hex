@@ -31,15 +31,13 @@
 
     <!-- Online selection page -->
     <string name="online_selection_button_quick">snel spel</string>
-    <string name="online_selection_button_invite">spel maken</string>
+    <string name="online_selection_button_invite">Privéspel</string>
     <string name="online_selection_button_pending">spellen bekijken</string>
 
     <!-- Preferences -->
     <string name="preferences_title_game_size">Speelbord grootte</string>
     <string name="preferences_summary_game_size" formatted="false">Kies een grootte voor het speelbord (huidig: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Vul de rastergrootte in (bijv. 9)</string>
-    <string name="preferences_title_swap">Van plaats wisselen</string>
-    <string name="preferences_summary_swap">Sta de tweede speler toe om met je van plaats te wisselen tijdens de eerste zet</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Stel een tijdslimiet in (in minuten)</string>
     <string name="preferences_title_autosave">Automatisch opslaan</string>
@@ -130,4 +128,30 @@
     <string name="account_create_title">Xlythe Hex-account aanmaken</string>
     <string name="account_username_required">Vul een gebruikersnaam in</string>
     <string name="account_password_required">Vul een wachtwoord in</string>
+    <string name="join_code">Met code deelnemen</string>
+    <string name="room_code">Kamercode</string>
+    <string name="room_ready">Klaar</string>
+    <string name="room_unready">Niet klaar</string>
+    <string name="room_rules">Spelregels</string>
+    <string name="room_color">Je kleur</string>
+    <string name="room_size">Bordgrootte</string>
+    <string name="room_time">Klok (seconden)</string>
+    <string name="room_increment">Extra tijd (seconden)</string>
+    <string name="room_rated">Gerangschikt spel</string>
+    <string name="room_invalid">Controleer de code of instellingen.</string>
+    <string name="room_wait">Wacht</string>
+    <string name="room_state">%1$s · %2$s</string>
+    <string-array name="room_color_names">
+        <item>Rood</item>
+        <item>Blauw</item>
+        <item>Groen</item>
+        <item>Geel</item>
+        <item>Indigo</item>
+        <item>Oranje</item>
+        <item>Oudroze</item>
+    </string-array>
+    <string name="room_ended">Dit spel is afgelopen.</string>
+    <string name="room_waiting_title">Wachtruimte</string>
+    <string name="room_leave">Kamer verlaten</string>
+    <string name="room_range">Vul een waarde tussen %1$d en %2$d in.</string>
 </resources>

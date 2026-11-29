@@ -20,6 +20,7 @@ import com.hex.core.GameAction;
 import com.hex.core.PlayerObject;
 import com.hex.core.PlayingEntity;
 import com.hex.core.Timer;
+import com.xlythe.hex.HexLinks;
 import com.xlythe.hex.R;
 import com.xlythe.hex.FileUtil;
 import android.graphics.drawable.Drawable;
@@ -55,6 +56,7 @@ public final class LegacyActivity extends LegacyTextActivity {
             play(Game.load(state.getString("match"), new PlayerObject(1), opponent()));
         } else {
             menu();
+            if (state == null && HexLinks.opensRules(getIntent())) instructions();
         }
     }
 

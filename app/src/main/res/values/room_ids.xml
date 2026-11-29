@@ -1,0 +1,4 @@
+<resources>
+    <item name="room_summary" type="id" />
+    <item name="room_invite_code" type="id" />
+</resources>

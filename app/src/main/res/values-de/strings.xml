@@ -26,14 +26,12 @@
     <string name="game_selection_button_net">Online</string>
     <!-- Online selection page -->
     <string name="online_selection_button_quick">Schnelles Spiel</string>
-    <string name="online_selection_button_invite">Spiel erstellen</string>
+    <string name="online_selection_button_invite">Privates Spiel</string>
     <string name="online_selection_button_pending">Spiele durchsuchen</string>
     <!-- Preferences -->
     <string name="preferences_title_game_size">Feldgröße</string>
     <string name="preferences_summary_game_size" formatted="false">Eine Spielfeldgröße wählen (Aktuell: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Eine Feldgröße eingeben (Bsp. 9)</string>
-    <string name="preferences_title_swap">Tauschen</string>
-    <string name="preferences_summary_swap">Dem zweiten Spieler erlauben, im ersten Zug ein Feld zu tauschen</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Die Zeit für einen Zug limitieren (in Minuten)</string>
     <string name="preferences_title_autosave">Autospeichern</string>
@@ -116,4 +114,30 @@
     <string name="lobby_create">Partie erstellen</string>
     <string name="lobby_sign_out">Abmelden</string>
     <string name="lobby_game">Partie %1$s</string>
+    <string name="join_code">Mit Code beitreten</string>
+    <string name="room_code">Raumcode</string>
+    <string name="room_ready">Bereit</string>
+    <string name="room_unready">Nicht bereit</string>
+    <string name="room_rules">Spielregeln</string>
+    <string name="room_color">Deine Farbe</string>
+    <string name="room_size">Brettgröße</string>
+    <string name="room_time">Spielzeit (Sekunden)</string>
+    <string name="room_increment">Zeitbonus (Sekunden)</string>
+    <string name="room_rated">Wertungsspiel</string>
+    <string name="room_invalid">Prüfe den Raumcode oder die Einstellungen.</string>
+    <string name="room_wait">Wartet</string>
+    <string name="room_state">%1$s · %2$s</string>
+    <string-array name="room_color_names">
+        <item>Rot</item>
+        <item>Blau</item>
+        <item>Grün</item>
+        <item>Gelb</item>
+        <item>Indigo</item>
+        <item>Orange</item>
+        <item>Altrosa</item>
+    </string-array>
+    <string name="room_ended">Dieses Spiel ist beendet.</string>
+    <string name="room_waiting_title">Warteraum</string>
+    <string name="room_leave">Raum verlassen</string>
+    <string name="room_range">Gib einen Wert von %1$d bis %2$d ein.</string>
 </resources>

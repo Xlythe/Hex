@@ -27,6 +27,17 @@ public class IgGameCenterClientTest {
                     + "</handlerData>";
 
     @Test
+    public void joinCodeRoundTripsAndRejectsIncompleteCodes() {
+        BoardRef original = new BoardRef("2353ac", "hex1");
+        BoardRef parsed = BoardRef.fromJoinCode("  " + original.joinCode() + "  ");
+        assertEquals(original.sid, parsed.sid);
+        assertEquals(original.server, parsed.server);
+        assertNull(BoardRef.fromJoinCode("2353ac"));
+        assertNull(BoardRef.fromJoinCode("host/other:2353ac"));
+        assertNull(BoardRef.fromJoinCode("hex1:"));
+    }
+
+    @Test
     public void registrationSendsLegacyPlaintextOnlyForRegistration() throws Exception {
         RecordingTransport transport = new RecordingTransport(REGISTER_XML);
         IgGameCenterClient client = new IgGameCenterClient(transport, "device-1");

@@ -31,15 +31,13 @@
 
     <!-- Online selection page -->
     <string name="online_selection_button_quick">Quick Game</string>
-    <string name="online_selection_button_invite">Create Game</string>
+    <string name="online_selection_button_invite">Private game</string>
     <string name="online_selection_button_pending">Browse Games</string>
 
     <!-- Preferences -->
     <string name="preferences_title_game_size">Board Size</string>
     <string name="preferences_summary_game_size" formatted="false">Pick a size for the gameboard (Current: %sx%s)</string>
     <string name="preferences_summary_custom_game_size">Enter a grid size (Ex. 9)</string>
-    <string name="preferences_title_swap">Swap</string>
-    <string name="preferences_summary_swap">Allow the second player to swap places during their first move</string>
     <string name="preferences_title_timer">Timer</string>
     <string name="preferences_summary_timer">Limit the amount of time a player has (in minutes)</string>
     <string name="preferences_summary_custom_timer">Time in minutes</string>
@@ -130,4 +128,31 @@
     <string name="lobby_create">Create game</string>
     <string name="lobby_sign_out">Sign out</string>
     <string name="lobby_game">Game %1$s</string>
+    <string name="join_code">Join by code</string>
+    <string name="room_waiting_title">Waiting room</string>
+    <string name="room_code">Room code</string>
+    <string name="room_ready">Ready up</string>
+    <string name="room_unready">Unready</string>
+    <string name="room_rules">Game rules</string>
+    <string name="room_color">Your color</string>
+    <string name="room_size">Board size</string>
+    <string name="room_time">Clock (seconds)</string>
+    <string name="room_increment">Increment (seconds)</string>
+    <string name="room_rated">Rated game</string>
+    <string name="room_invalid">Check the room code or settings.</string>
+    <string name="room_wait">Waiting</string>
+    <string name="room_state">%1$s · %2$s</string>
+    <string-array name="room_color_names">
+        <item>Red</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Yellow</item>
+        <item>Indigo</item>
+        <item>Orange</item>
+        <item>Rose</item>
+    </string-array>
+    <string name="room_ended">This match has ended.</string>
+    <string name="room_number" translatable="false">%1$d</string>
+    <string name="room_leave">Leave room</string>
+    <string name="room_range">Enter a value from %1$d to %2$d.</string>
 </resources>

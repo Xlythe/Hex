@@ -6,6 +6,5 @@
     <string name="DEFAULT_P2_NAME" translatable="false">Guest</string>
     <integer name="DEFAULT_AI_DIFFICULTY">1</integer>
     <integer name="DEFAULT_BOARD_SIZE">7</integer>
-    <item type="bool" name="DEFAULT_SWAP_ENABLED">true</item>
     <item type="bool" name="DEFAULT_AUTOSAVE_ENABLED">true</item>
 </resources>

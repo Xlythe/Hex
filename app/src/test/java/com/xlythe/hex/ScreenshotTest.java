@@ -32,6 +32,7 @@ import app.cash.paparazzi.DeviceConfig;
 import app.cash.paparazzi.EnvironmentKt;
 import app.cash.paparazzi.Paparazzi;
 
+import com.hex.core.GameAction;
 import com.hex.core.PlayerObject;
 import com.hex.core.Point;
 import com.hex.core.Timer;
@@ -225,8 +226,69 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void privateRoomCreated() {
+        RoomDialogs dialog = RoomDialogs.waiting(roomContext(), true,
+                "gc1:2748", () -> {}, () -> {}, () -> {}, () -> {});
+        dialog.create();
+        ((TextView) dialog.findViewById(R.id.room_summary)).setText("11 × 11 · 15:00 + 00:05\nAlex · Waiting · Red");
+        snapshotDialog(dialog);
+    }
+
+    @Test
+    public void editingRoomRules() {
+        RoomDialogs dialog = RoomDialogs.rules(roomContext(),
+                13, 1800, 10, true, (size, time, increment, rated) -> {});
+        dialog.create();
+        snapshotDialog(dialog);
+    }
+
+    @Test
+    public void enteringInviteCode() {
+        RoomDialogs dialog = RoomDialogs.join(roomContext(), code -> {});
+        dialog.create();
+        ((android.widget.EditText) dialog.findViewById(R.id.room_invite_code)).setText("gc1:2748");
+        snapshotDialog(dialog);
+    }
+
+    private android.content.Context roomContext() {
+        return new androidx.appcompat.view.ContextThemeWrapper(paparazzi.getContext(), R.style.LightTheme);
+    }
+
+    private void snapshotDialog(RoomDialogs dialog) {
+        FrameLayout host = new FrameLayout(paparazzi.getContext());
+        View menu = inflate(R.layout.fragment_online_selection);
+        SelectorLayout selector = menu.findViewById(R.id.buttons);
+        configure(selector.getButtons()[0], R.string.online_selection_button_quick, R.color.select_quick_game);
+        configure(selector.getButtons()[1], R.string.online_selection_button_invite, R.color.select_friends);
+        configure(selector.getButtons()[2], R.string.online_selection_button_pending, R.color.select_pending_invites);
+        host.addView(menu);
+        View scrim = new View(host.getContext());
+        scrim.setBackgroundColor(0x8c000000);
+        host.addView(scrim);
+        View panel = dialog.panel;
+        ((ViewGroup) panel.getParent()).removeView(panel);
+        host.addView(panel, new FrameLayout.LayoutParams(RoomDialogs.panelWidth(host.getContext()), -2, Gravity.CENTER));
+        snapshot(host);
+    }
+
+    @Test
     public void gameBoard() {
         snapshot(gameBoard(false));
+    }
+
+    @Test
+    public void playerTwoTurn() {
+        GameBoardLayout layout = (GameBoardLayout) inflate(R.layout.fragment_game);
+        ScreenshotGame game = configureBoard(layout, true);
+        BoardView board = layout.findViewById(R.id.board);
+        board.setTitleText(layout.getResources().getString(R.string.game_turn_title));
+        board.setActionText(layout.getResources().getString(R.string.game_turn_msg));
+        board.setTimerText(layout.getResources().getString(R.string.game_timer_msg));
+        game.openAt(new Point(4, 4));
+        game.gameOptions.timer = new Timer(60, 0, Timer.ENTIRE_MATCH);
+        game.getPlayer2().setTime(game.gameOptions.timer.totalTime);
+        assertEquals(2, game.getCurrentPlayer().getTeam());
+        snapshot(layout);
     }
 
     @Test
@@ -249,9 +311,11 @@ public class ScreenshotTest {
         board.setOnCellClickListener((row, column) -> hits[0]++);
         tapBoard(board, board.getWidth() / 2, board.getHeight() / 2);
         assertEquals(1, hits[0]);
-        for (int x = corner.getLeft(); x < corner.getRight(); x += 4) {
-            for (int y = corner.getTop(); y < corner.getBottom(); y += 4) {
-                tapBoard(board, x, y);
+        for (View controls : new View[] {corner, layout.findViewById(R.id.game_actions)}) {
+            for (int x = controls.getLeft(); x < controls.getRight(); x += 4) {
+                for (int y = controls.getTop(); y < controls.getBottom(); y += 4) {
+                    tapBoard(board, x, y);
+                }
             }
         }
         assertEquals(1, hits[0]);
@@ -280,7 +344,18 @@ public class ScreenshotTest {
         return view;
     }
 
-    private void configureBoard(GameBoardLayout view, boolean online) {
+    private static final class ScreenshotGame extends Game {
+        ScreenshotGame(GameOptions options, PlayerObject first, PlayerObject second) {
+            super(options, first, second);
+        }
+
+        void openAt(Point point) {
+            assertTrue(GameAction.makeMove(getCurrentPlayer(), point, this));
+            incrementCurrentPlayer();
+        }
+    }
+
+    private ScreenshotGame configureBoard(GameBoardLayout view, boolean online) {
         view.setOnline(online);
         BoardView board = view.findViewById(R.id.board);
         PlayerObject player1 = new PlayerObject(1);
@@ -298,7 +373,9 @@ public class ScreenshotTest {
         board.setTitleText("%s");
         board.setActionText("Your turn");
         board.setTimerText("Time left");
-        board.setGame(new Game(options, player1, player2));
+        ScreenshotGame game = new ScreenshotGame(options, player1, player2);
+        board.setGame(game);
+        return game;
     }
 
     @Test

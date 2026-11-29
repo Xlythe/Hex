@@ -53,7 +53,6 @@ public final class OpenGamesView extends LinearLayout {
                 return row;
             }
         });
-        findViewById(R.id.lobby_create).setVisibility(boards.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private static MaterialShapeDrawable surface(ShapeAppearanceModel shape, int color) {

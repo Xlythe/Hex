@@ -51,4 +51,25 @@
     <string name="leave_game">Leave this game?</string>
     <string name="leave">Leave</string>
     <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="private_room">Create private game</string>
+    <string name="join_code">Join by code</string>
+    <string name="invalid_code">Invalid room code</string>
+    <string name="room_color">Your color</string>
+    <string name="ready">Ready up</string>
+    <string name="unready">Unready</string>
+    <string name="rules">Rules</string>
+    <string name="room_time">Clock (seconds)</string>
+    <string name="room_inc">Increment (seconds)</string>
+    <string name="room_rated">Toggle rated game</string>
+    <string name="waiting_with_code">Waiting · %1$s</string>
+    <string name="room_seconds_value">%1$d</string>
+    <string-array name="room_color_names">
+        <item>Red</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Yellow</item>
+        <item>Indigo</item>
+        <item>Orange</item>
+        <item>Rose</item>
+    </string-array>
 </resources>

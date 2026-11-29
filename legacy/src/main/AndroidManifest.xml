@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="Hex" android:enableOnBackInvokedCallback="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
         android:usesCleartextTraffic="false" android:allowBackup="false">
@@ -11,6 +11,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="hex.xlythe.com" />
+                <!-- Tapping a bare hostname sends an empty path to Android's intent resolver. -->
+                <data android:path="" tools:ignore="AppLinkUrlError" />
+                <data android:path="/" />
+                <data android:path="/rules" />
             </intent-filter>
         </activity>
     </application>

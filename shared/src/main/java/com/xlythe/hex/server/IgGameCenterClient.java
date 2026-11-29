@@ -82,8 +82,13 @@ public final class IgGameCenterClient {
     }
 
     public BoardRef createBoard(UserSession user, String place) throws ApiException {
+        return createBoard(user, place, false);
+    }
+
+    public BoardRef createBoard(UserSession user, String place, boolean hidden) throws ApiException {
         LinkedHashMap<String, String> parameters = authenticated(user);
         parameters.put("gid", IgGameCenterProtocol.HEX_GAME_ID);
+        if (hidden) parameters.put("private", "1");
         if (place != null) parameters.put("place", place);
         return IgGameCenterXml.parseBoardRef(
                 transport.post("/api_board_create.php", parameters));

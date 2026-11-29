@@ -88,6 +88,7 @@
 
     <string name="game_chat_button">Chat</string>
     <string name="game_chat_unread">Chat (%1$d)</string>
+    <string name="game_chat_close">Chat sluiten</string>
     <string name="game_chat_title">Spelchat</string>
     <string name="game_chat_empty">Nog geen berichten. Zeg hallo of wens je tegenstander succes.</string>
     <string name="game_chat_hint">Bericht aan je tegenstander</string>
@@ -110,4 +111,23 @@
     <string name="play_sync">Synchroniseren met Xlythe</string>
     <string name="play_link_accounts">Play Games-speler %1$s aan Xlythe-account %2$s koppelen en prestaties synchroniseren?</string>
     <string name="play_synced">Prestaties gesynchroniseerd</string>
+    <string name="play_sign_in_failed">Inloggen bij Google Play Games is niet gelukt.</string>
+    <string name="chat_self">Jij</string>
+    <string name="chat_opponent">Tegenstander</string>
+    <string name="online_channel">Hex online</string>
+    <string name="online_channel_description">Zetten en chatberichten voor online partijen</string>
+    <string name="lobby_title">Open partijen</string>
+    <string name="lobby_empty">Er zijn nog geen open partijen</string>
+    <string name="lobby_create">Partij aanmaken</string>
+    <string name="lobby_sign_out">Uitloggen</string>
+    <string name="lobby_game">Partij %1$s</string>
+    <string name="account_username">Gebruikersnaam</string>
+    <string name="account_password">Wachtwoord</string>
+    <string name="account_email_optional">E-mailadres (optioneel)</string>
+    <string name="account_sign_in_title">Inloggen bij Xlythe Hex</string>
+    <string name="account_sign_in">Inloggen</string>
+    <string name="account_create">Account aanmaken</string>
+    <string name="account_create_title">Xlythe Hex-account aanmaken</string>
+    <string name="account_username_required">Vul een gebruikersnaam in</string>
+    <string name="account_password_required">Vul een wachtwoord in</string>
 </resources>

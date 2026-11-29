@@ -1,6 +1,7 @@
 package com.xlythe.hex;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
@@ -9,6 +10,7 @@ import android.graphics.Rect;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -19,6 +21,7 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
@@ -33,15 +36,23 @@ import com.hex.core.PlayerObject;
 import com.hex.core.Point;
 import com.hex.core.Timer;
 import com.xlythe.hex.compat.Game;
+import com.xlythe.hex.server.GameChatMessage;
+import com.xlythe.hex.server.IgGameCenterModels.LobbyBoard;
+import com.xlythe.hex.server.IgGameCenterModels.Member;
 import com.xlythe.hex.view.BoardView;
+import com.xlythe.hex.view.GameBoardLayout;
+import com.xlythe.hex.view.GameChatView;
 import com.xlythe.hex.view.HexDialogView;
 import com.xlythe.hex.view.HexagonLayout;
+import com.xlythe.hex.view.OpenGamesView;
 import com.xlythe.hex.view.SelectorLayout;
 
 import org.junit.Rule;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.Collections;
 
 /**
  * Golden-image coverage for every XML-backed screen in the application.
@@ -215,7 +226,62 @@ public class ScreenshotTest {
 
     @Test
     public void gameBoard() {
-        View view = inflate(R.layout.fragment_game);
+        snapshot(gameBoard(false));
+    }
+
+    @Test
+    public void onlineBoardLeavesRoomForChat() {
+        GameBoardLayout layout = gameBoard(true);
+        snapshot(layout);
+        BoardView board = layout.findViewById(R.id.board);
+        assertTrue(board.getHeight() > 0);
+        assertEquals(layout.getHeight(), board.getHeight());
+        assertEquals(layout.getWidth(), board.getWidth());
+        View corner = layout.findViewById(R.id.chat_corner);
+        float density = layout.getResources().getDisplayMetrics().density;
+        assertEquals(Math.round(48 * density), corner.getWidth());
+        assertEquals(corner.getWidth(), corner.getHeight());
+        assertEquals(Math.round(6 * density), layout.getWidth() - corner.getRight());
+        assertEquals(Math.round(6 * density), corner.getTop());
+
+        // Probe the board directly, bypassing the overlaid button, to catch cells it could hide.
+        int[] hits = {0};
+        board.setOnCellClickListener((row, column) -> hits[0]++);
+        tapBoard(board, board.getWidth() / 2, board.getHeight() / 2);
+        assertEquals(1, hits[0]);
+        for (int x = corner.getLeft(); x < corner.getRight(); x += 4) {
+            for (int y = corner.getTop(); y < corner.getBottom(); y += 4) {
+                tapBoard(board, x, y);
+            }
+        }
+        assertEquals(1, hits[0]);
+    }
+
+    private void tapBoard(BoardView board, int x, int y) {
+        dispatch(board, 0, 0, MotionEvent.ACTION_DOWN, x, y);
+        dispatch(board, 0, 16, MotionEvent.ACTION_UP, x, y);
+    }
+
+    @Test
+    public void openGames() {
+        FrameLayout host = new FrameLayout(paparazzi.getContext());
+        OpenGamesView panel = (OpenGamesView) inflate(R.layout.dialog_open_games);
+        Member owner = new Member("1", "Blue", "1", "READY", false, false, 0, 0);
+        panel.setRooms(Collections.singletonList(new LobbyBoard("42", "gc1", "WAIT", "1",
+                false, Collections.singletonList(owner))));
+        int width = Math.round(400 * host.getResources().getDisplayMetrics().density);
+        host.addView(panel, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        snapshot(host);
+    }
+
+    private GameBoardLayout gameBoard(boolean online) {
+        GameBoardLayout view = (GameBoardLayout) inflate(R.layout.fragment_game);
+        configureBoard(view, online);
+        return view;
+    }
+
+    private void configureBoard(GameBoardLayout view, boolean online) {
+        view.setOnline(online);
         BoardView board = view.findViewById(R.id.board);
         PlayerObject player1 = new PlayerObject(1);
         player1.setName("Player 1");
@@ -233,7 +299,6 @@ public class ScreenshotTest {
         board.setActionText("Your turn");
         board.setTimerText("Time left");
         board.setGame(new Game(options, player1, player2));
-        snapshot(view);
     }
 
     @Test
@@ -293,8 +358,27 @@ public class ScreenshotTest {
     }
 
     @Test
-    public void gameChatDialog() {
-        snapshot(R.layout.dialog_game_chat);
+    public void gameChatDrawer() {
+        DrawerLayout drawers = (DrawerLayout) inflate(R.layout.fragment_online_game);
+        configureBoard(drawers.findViewById(R.id.game_content), true);
+        GameChatView panel = drawers.findViewById(R.id.chat_drawer);
+        panel.setMessages(Arrays.asList(
+                new GameChatMessage("1", "Blue", "Going for the right edge?", 0, false, GameChatMessage.Delivery.SENT),
+                new GameChatMessage("2", "Gold", "I'll try to connect here.", 60000, true, GameChatMessage.Delivery.SENT)));
+        drawers.openDrawer(panel, false);
+        TextView input = panel.findViewById(R.id.chat_input);
+        input.setText("Your move!");
+        snapshot(drawers);
+        assertTrue(drawers.isDrawerOpen(panel));
+        assertTrue(panel.getWidth() < drawers.getWidth());
+        assertEquals(drawers.getWidth(), panel.getRight());
+        assertEquals(drawers.getWidth(), drawers.findViewById(R.id.board).getWidth());
+        StringBuilder sent = new StringBuilder();
+        panel.setOnSendListener(sent::append);
+        panel.findViewById(R.id.chat_send).performClick();
+        assertEquals("Your move!", sent.toString());
+        assertEquals("", input.getText().toString());
+        assertFalse(panel.findViewById(R.id.chat_send).isEnabled());
     }
 
     private void snapshot(int layoutResource) {

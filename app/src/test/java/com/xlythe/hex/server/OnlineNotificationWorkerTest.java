@@ -2,7 +2,6 @@ package com.xlythe.hex.server;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.xlythe.hex.server.IgGameCenterModels.Event;
@@ -20,13 +19,14 @@ public final class OnlineNotificationWorkerTest {
         OnlineNotificationWorker.Alerts alerts =
                 OnlineNotificationWorker.alerts(active, "alice", 3);
         assertTrue(alerts.turn);
-        assertEquals("Bob", alerts.sender);
-        assertEquals("new message", alerts.message);
+        assertEquals(2, alerts.messages.size());
+        assertEquals("new message", alerts.messages.get(0).data);
+        assertEquals("next message", alerts.messages.get(1).data);
 
         OnlineNotificationWorker.Alerts alreadySeen =
-                OnlineNotificationWorker.alerts(active, "alice", 6);
+                OnlineNotificationWorker.alerts(active, "alice", 7);
         assertFalse(alreadySeen.turn);
-        assertNull(alreadySeen.message);
+        assertTrue(alreadySeen.messages.isEmpty());
 
         OnlineNotificationWorker.Alerts otherTurn =
                 OnlineNotificationWorker.alerts(response(false), "alice", 3);
@@ -42,7 +42,8 @@ public final class OnlineNotificationWorkerTest {
                         new Event(2, 0, "bob", "MSG", "old message"),
                         new Event(4, 0, "alice", "MOVE", "A1"),
                         new Event(5, 0, "bob", "MOVE", "B1"),
-                        new Event(6, 0, "bob", "MSG", "new message")),
+                        new Event(6, 0, "bob", "MSG", "new message"),
+                        new Event(7, 0, "bob", "MSG", "next message")),
                 null, "");
     }
 }

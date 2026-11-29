@@ -191,10 +191,7 @@ public final class OnlineGameService extends Service {
                     response, state.uid, state.cursor);
             if (!OnlineNotificationState.finishPoll(this, state,
                     response.latestEventId(state.cursor))) return;
-            if (alerts.turn) OnlineNotifications.post(this, 1001,
-                    "Your turn in Hex", "Your opponent has moved.");
-            if (alerts.message != null) OnlineNotifications.post(this, 1002,
-                    alerts.sender, alerts.message, state.board.sid);
+            alerts.post(this, state);
             if ("FINISHED".equalsIgnoreCase(response.status)) {
                 OnlineNotificationState.clear(this);
                 stopSelf();

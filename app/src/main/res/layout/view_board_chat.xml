@@ -1,0 +1,40 @@
+<!-- The frame anchors the badge to the button and positions both as one corner control. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/chat_corner"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_alignParentRight="true"
+    android:layout_alignParentTop="true"
+    android:layout_marginRight="6dp"
+    android:layout_marginTop="6dp"
+    android:visibility="gone"
+    tools:ignore="MergeRootFrame,RtlHardcoded">
+
+    <ImageButton
+        android:id="@+id/chat"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/board_chat_button"
+        android:contentDescription="@string/game_chat_button"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_chat" />
+
+    <TextView
+        android:id="@+id/chat_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:background="@drawable/board_chat_badge"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:minWidth="18dp"
+        android:minHeight="18dp"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp"
+        android:textColor="@color/bar_background"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

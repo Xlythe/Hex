@@ -59,6 +59,7 @@ public final class ServerNetworkPlayer implements PlayingEntity {
     private volatile int sentMoveCount;
     private volatile Point openingMove;
     private volatile Game activeGame;
+    private volatile Thread gameThread;
     private volatile ScheduledFuture<?> refreshFuture;
     private boolean errorReported;
     private long lastNotifiedTurnEventId;
@@ -116,6 +117,7 @@ public final class ServerNetworkPlayer implements PlayingEntity {
 
     @Override
     public void startGame() {
+        gameThread = Thread.currentThread();
         scheduleRefresh();
     }
 
@@ -273,8 +275,16 @@ public final class ServerNetworkPlayer implements PlayingEntity {
     }
 
     private void markRemoteForfeit() {
+        if (hasForfeited) return;
         hasForfeited = true;
         pendingMoves.offer(END_MOVE);
+        // The game loop may already be waiting for the human, who has a separate input queue.
+        // An interrupt also wakes a turn that is just entering its blocking read.
+        Thread thread = gameThread;
+        Game game = activeGame;
+        if (thread != null && (game == null || game.getCurrentPlayer() != this)) {
+            thread.interrupt();
+        }
     }
 
     /**
@@ -373,6 +383,7 @@ public final class ServerNetworkPlayer implements PlayingEntity {
     @Override
     public void quit() {
         if (!closed.compareAndSet(false, true)) return;
+        gameThread = null;
         ScheduledFuture<?> future = refreshFuture;
         if (future != null) future.cancel(true);
         pendingMoves.offer(END_MOVE);

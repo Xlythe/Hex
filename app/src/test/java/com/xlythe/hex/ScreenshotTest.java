@@ -32,6 +32,7 @@ import app.cash.paparazzi.DeviceConfig;
 import app.cash.paparazzi.EnvironmentKt;
 import app.cash.paparazzi.Paparazzi;
 
+import com.hex.core.GameAction;
 import com.hex.core.PlayerObject;
 import com.hex.core.Point;
 import com.hex.core.Timer;
@@ -274,6 +275,21 @@ public class ScreenshotTest {
     }
 
     @Test
+    public void playerTwoTurn() {
+        GameBoardLayout layout = (GameBoardLayout) inflate(R.layout.fragment_game);
+        ScreenshotGame game = configureBoard(layout, true);
+        BoardView board = layout.findViewById(R.id.board);
+        board.setTitleText(layout.getResources().getString(R.string.game_turn_title));
+        board.setActionText(layout.getResources().getString(R.string.game_turn_msg));
+        board.setTimerText(layout.getResources().getString(R.string.game_timer_msg));
+        game.openAt(new Point(4, 4));
+        game.gameOptions.timer = new Timer(60, 0, Timer.ENTIRE_MATCH);
+        game.getPlayer2().setTime(game.gameOptions.timer.totalTime);
+        assertEquals(2, game.getCurrentPlayer().getTeam());
+        snapshot(layout);
+    }
+
+    @Test
     public void onlineBoardLeavesRoomForChat() {
         GameBoardLayout layout = gameBoard(true);
         snapshot(layout);
@@ -324,7 +340,18 @@ public class ScreenshotTest {
         return view;
     }
 
-    private void configureBoard(GameBoardLayout view, boolean online) {
+    private static final class ScreenshotGame extends Game {
+        ScreenshotGame(GameOptions options, PlayerObject first, PlayerObject second) {
+            super(options, first, second);
+        }
+
+        void openAt(Point point) {
+            assertTrue(GameAction.makeMove(getCurrentPlayer(), point, this));
+            incrementCurrentPlayer();
+        }
+    }
+
+    private ScreenshotGame configureBoard(GameBoardLayout view, boolean online) {
         view.setOnline(online);
         BoardView board = view.findViewById(R.id.board);
         PlayerObject player1 = new PlayerObject(1);
@@ -342,7 +369,9 @@ public class ScreenshotTest {
         board.setTitleText("%s");
         board.setActionText("Your turn");
         board.setTimerText("Time left");
-        board.setGame(new Game(options, player1, player2));
+        ScreenshotGame game = new ScreenshotGame(options, player1, player2);
+        board.setGame(game);
+        return game;
     }
 
     @Test

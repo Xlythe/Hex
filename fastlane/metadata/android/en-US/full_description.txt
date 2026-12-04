@@ -1,0 +1,5 @@
+Take turns placing stones on a hexagonal board. Your goal is to connect the two sides marked with your color. Each stone stays where you put it, so every move can open a path or block your opponent.
+
+Play against the computer or pass one device between two players. Choose a board size and review finished games in History. After the first move, the second player can swap sides.
+
+On supported devices, you can also play online and chat during a match. Online play requires an account and a secure internet connection. Older Android devices may support local play only.

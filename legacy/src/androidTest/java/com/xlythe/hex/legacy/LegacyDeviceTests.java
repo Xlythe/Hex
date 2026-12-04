@@ -68,6 +68,10 @@ public final class LegacyDeviceTests extends Instrumentation {
         try {
             Activity activity = startActivitySync(new Intent(getTargetContext(), LegacyActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (activity.getApplicationInfo().icon == 0 || activity.getPackageManager()
+                    .getApplicationIcon(activity.getApplicationInfo()) == null) {
+                throw new AssertionError("Hex needs a launcher icon on legacy Android");
+            }
             runOnMainSync(() -> {
                 ViewGroup content = activity.findViewById(android.R.id.content);
                 HexagonLayout wheel = (HexagonLayout) ((ViewGroup) content.getChildAt(0)).getChildAt(0);

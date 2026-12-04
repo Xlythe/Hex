@@ -1,0 +1,5 @@
+Setzt abwechselnd einen Stein auf ein sechseckiges Feld. Dein Ziel ist es, die beiden Seiten deiner Farbe zu verbinden. Jeder Stein bleibt liegen. So kannst du mit jedem Zug einen Weg bauen oder deinem Gegenüber den Weg versperren.
+
+Spiele gegen den Computer oder gib das Gerät nach jedem Zug weiter. Wähle die Brettgröße und sieh dir abgeschlossene Partien im Verlauf an. Nach dem ersten Zug darf die zweite Person die Seiten tauschen.
+
+Auf unterstützten Geräten kannst du auch online spielen und während der Partie chatten. Dazu brauchst du ein Konto und eine sichere Internetverbindung. Auf älteren Android-Geräten sind unter Umständen nur lokale Partien möglich.

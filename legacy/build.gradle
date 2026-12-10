@@ -12,12 +12,13 @@ android {
         testInstrumentationRunner 'com.xlythe.hex.legacy.LegacyDeviceTests'
         targetSdk 37
         // The modern APK has the higher version code when both are compatible.
-        versionCode 35
-        versionName '5.3.0'
+        versionCode 37
+        versionName '5.3.1'
         buildConfigField 'String', 'HEX_API_BASE_URL', '"' + (project.findProperty('hexApiBaseUrl') ?: 'https://hex-api.xlythe.com') + '"'
     }
     buildFeatures { buildConfig = true }
     sourceSets.main.java.srcDir '../shared/src/main/java'
+    sourceSets.main.res.srcDir '../shared/src/main/launcher'
     sourceSets.androidTest.assets.srcDir '../app/src/test/resources'
     // Eclair cannot read AAPT2's UTF-8 resource table. Its wheel reads the original PNG assets.
     // Eclair reads the same default strings.xml directly from assets.

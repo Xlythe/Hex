@@ -724,10 +724,10 @@ public abstract class NetActivity extends BaseGameActivity {
             }
 
             @Override
-            public void onSignUp(String username, String plaintextPassword, String email) {
+            public void onSignUp(String username, String plaintextPassword) {
                 String digest = IgGameCenterProtocol.md5(plaintextPassword);
                 runAuthAction("Creating account…", action, () -> {
-                    serverClient.register(username, plaintextPassword, email);
+                    serverClient.register(username, plaintextPassword, null);
                     UserSession session = serverClient.loginWithDigest(username, digest);
                     remember(new ServerCredentials(username, digest, session));
                     action.run(session);

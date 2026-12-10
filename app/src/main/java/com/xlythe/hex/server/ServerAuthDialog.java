@@ -52,11 +52,7 @@ public final class ServerAuthDialog {
                 context,
                 R.string.account_password,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText email = field(
-                context,
-                R.string.account_email_optional,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        LinearLayout content = content(context, username, password, email);
+        LinearLayout content = content(context, username, password);
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(R.string.account_create_title)
                 .setView(content)
@@ -69,10 +65,9 @@ public final class ServerAuthDialog {
                 String name = username.getText().toString().trim();
                 String secret = password.getText().toString();
                 if (!valid(name, secret, username, password)) return;
-                String address = email.getText().toString().trim();
                 password.setText("");
                 dialog.dismiss();
-                listener.onSignUp(name, secret, address);
+                listener.onSignUp(name, secret);
             });
             dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(view -> {
                 dialog.dismiss();
@@ -121,6 +116,6 @@ public final class ServerAuthDialog {
 
     public interface Listener {
         void onSignIn(String username, String plaintextPassword);
-        void onSignUp(String username, String plaintextPassword, String email);
+        void onSignUp(String username, String plaintextPassword);
     }
 }
